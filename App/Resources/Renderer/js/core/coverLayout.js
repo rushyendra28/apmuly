@@ -20,7 +20,7 @@ const BOXES = {
   // Glyph: the whole window is characters; the cover is drawn as ASCII in the panel and the lyrics are
   // built from letters in the strip below it.
   glyph: {
-    any: { panel: [0.2, 0.3, 0.8, 0.96], text: [0.06, 0.04, 0.94, 0.28] },
+    any: { panel: [0.2, 0.38, 0.8, 0.97], text: [0.05, 0.03, 0.95, 0.35] },
     none: { panel: [0.1, 0.24, 0.9, 0.93] },
   },
 };

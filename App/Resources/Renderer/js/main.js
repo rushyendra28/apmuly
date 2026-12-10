@@ -403,6 +403,7 @@ async function boot() {
 
   const params = new URLSearchParams(location.search);
   if (params.has('saver')) document.body.classList.add('saver');
+  if (params.has('effects')) window.apmuly.setEffects(params.get('effects'));
   if (params.has('demo')) {
     startDemo(window.apmuly, { startAt: Number(params.get('t') ?? 0), lyrics: !params.has('nolyrics'), mode: params.get('mode') ?? 'visualizer', swapAt: params.has('swap') ? Number(params.get('swap')) : null, nextSongAt: params.has('song') ? Number(params.get('song')) : null });
     // Headless checks read the pacer's state from <html data-pacer>.

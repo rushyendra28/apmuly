@@ -50,6 +50,8 @@ const SCENES = {
   'glyph-none': 'demo&t=0.5&theme=glyph&mode=none',
   'kinetic-fx': 'demo&t=0.5',
   'grunge-fx': 'demo&t=0.5&theme=grunge',
+  'relief-nofx': 'demo&t=0.5&theme=relief&effects=off',
+  'press-nofx': 'demo&t=0.5&theme=press&effects=off',
   'press-fx': 'demo&t=0.5&theme=press',
   'relief-fx': 'demo&t=0.5&theme=relief',
   'press-none': 'demo&t=0.5&theme=press&mode=none',

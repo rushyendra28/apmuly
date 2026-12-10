@@ -111,9 +111,8 @@ export const PRESS_FRAGMENT = `
     bool inside = puv.x >= 0.0 && puv.x <= 1.0 && puv.y >= 0.0 && puv.y <= 1.0;
     bool onText = tuv.x >= 0.0 && tuv.x <= 1.0 && tuv.y >= 0.0 && tuv.y <= 1.0;
     vec3 col;
-    if (inside) {
-      col = print(p, uPanel.xy, uPanel.zw, jitter, paper);
-    } else {
+    float cmask = coverMask(p, uPanel);
+    {
       // Beyond the print: the same plates, blown up and faint, so the page is never empty.
       vec2 uvB = fillUv(vUv + vec2(uTime * 0.004, 0.0), res, uImgAspect);
       float cell = 22.0 * uDpr;
@@ -132,6 +131,7 @@ export const PRESS_FRAGMENT = `
       col *= mix(1.0 - 0.3 * exp(-d), 1.0, uDark);
       col += mix(0.0, 0.07, uDark) * i1 * exp(-d * 0.6);
     }
+    if (cmask > 0.0) col = mix(col, print(p, uPanel.xy, uPanel.zw, jitter, paper), cmask);
     // The lyrics: a riso poster on the paper, beside the print. Ink two lands a little off register.
     if (onText && uTextAmt > 0.002) {
       vec3 m = texture2D(uPoster, tuv).rgb;

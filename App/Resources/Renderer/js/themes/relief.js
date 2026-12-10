@@ -43,7 +43,7 @@ export class ReliefTheme extends CoverTheme {
       uLightPos: { value: new THREE.Vector3() }, uCamPos: { value: this.stage.camera.position },
     };
     this.plate = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, SEGMENTS, SEGMENTS),
-      new THREE.ShaderMaterial({ uniforms: this.plateUniforms, vertexShader: RELIEF_VERTEX, fragmentShader: RELIEF_FRAGMENT, extensions: { derivatives: true } }));
+      new THREE.ShaderMaterial({ uniforms: this.plateUniforms, vertexShader: RELIEF_VERTEX, fragmentShader: RELIEF_FRAGMENT, transparent: true, extensions: { derivatives: true } }));
     this.backdropUniforms = { ...shared, uRes: { value: new THREE.Vector2(1, 1) }, uDpr: { value: 1 } };
     this.backdrop = fullscreenQuad(new THREE.ShaderMaterial({ uniforms: this.backdropUniforms, vertexShader: BACKDROP_VERTEX, fragmentShader: BACKDROP_FRAGMENT }));
 

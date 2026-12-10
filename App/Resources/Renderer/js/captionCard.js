@@ -22,7 +22,7 @@ const css = `
   #caption.signal .cap-artist { margin-top: 0.5em; font-size: clamp(11px, 1.8vh, 17px); opacity: 0.75; }
   #caption.signal .cap-artist::before { content: '// '; }
   body.light #caption.signal { color: #12306b; background: rgba(247, 249, 246, 0.9); }
-  #caption.glyph { text-align: left; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--cap-ink, #7ee8c8);
+  #caption.glyph { border-radius: 14px; text-align: left; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--cap-ink, #7ee8c8);
     padding: 1.2vh 1.6vw; border: 1px solid currentColor; background: rgba(2, 6, 8, 0.7); }
   #caption.glyph .cap-head { font-size: clamp(10px, 1.5vh, 14px); letter-spacing: 0.3em; opacity: 0.75; }
   #caption.glyph .cap-title { margin-top: 0.5em; font-weight: 800; font-size: clamp(18px, 3.4vh, 34px); letter-spacing: 0.06em; text-transform: uppercase; }

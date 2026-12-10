@@ -32,6 +32,15 @@ export const COMMON = `
     size = min(size, res * 0.94);
     return vec4(res * 0.5 - size * 0.5, size);
   }
+  // How much of the picture shows at pixel p: 1 inside the cover's rectangle, fading to 0 across a soft,
+  // rounded edge (so the cover has no hard square outline against the background).
+  float coverMask(vec2 p, vec4 panel) {
+    float soft = max(min(panel.z, panel.w) * 0.012, 3.0);
+    float radius = min(panel.z, panel.w) * 0.035;
+    vec2 q = abs(p - (panel.xy + panel.zw * 0.5)) - (panel.zw * 0.5 - vec2(radius));
+    float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+    return 1.0 - smoothstep(-2.0 * soft, 0.0, d);
+  }
   // Lets the cover fill the whole window (cropping only for background use).
   vec2 fillUv(vec2 uv, vec2 res, float imgAspect) {
     float wa = res.x / res.y;

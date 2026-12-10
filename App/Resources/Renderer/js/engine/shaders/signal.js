@@ -51,7 +51,9 @@ export const SIGNAL_FRAGMENT = `
     bool onStrip = suv.x >= 0.0 && suv.x <= 1.0 && suv.y >= 0.0 && suv.y <= 1.0;
     bool inside = puv.x >= 0.0 && puv.x <= 1.0 && puv.y >= 0.0 && puv.y <= 1.0;
     vec3 col;
-    if (inside) {
+    vec3 pic = vec3(0.0);
+    float cm = coverMask(px, uPanel);
+    if (cm > 0.0) {
       float fringe = (0.0012 + 0.003 * uPulse) * uCrt;
       vec3 c = tone(coverAt(puv, fringe));
       // Edge trace, as a vision system draws it.
@@ -64,9 +66,10 @@ export const SIGNAL_FRAGMENT = `
       c = mix(c, pow(o.rgb, vec3(2.2)), o.a);
       // New covers scan in from the top, with a bright leading line.
       float reveal = rise(1.0 - puv.y);
-      col = mix(vec3(0.0), c, reveal);
-      col += vec3(0.4, 1.0, 0.85) * smoothstep(0.03, 0.0, abs((1.0 - puv.y) - uRise)) * (1.0 - step(0.999, uRise)) * 0.8;
-    } else if (onStrip && uTextAmt > 0.002) {
+      pic = mix(vec3(0.0), c, reveal);
+      pic += vec3(0.4, 1.0, 0.85) * smoothstep(0.03, 0.0, abs((1.0 - puv.y) - uRise)) * (1.0 - step(0.999, uRise)) * 0.8;
+    }
+    if (onStrip && uTextAmt > 0.002) {
       // The transcript: a readout plate under the screen, with corner brackets.
       vec3 plate = mix(vec3(0.004, 0.022, 0.018), vec3(0.93, 0.95, 0.92), uDay);
       vec4 tr = texture2D(uTranscript, suv);
@@ -79,7 +82,7 @@ export const SIGNAL_FRAGMENT = `
     } else {
       col = backdrop(s, px);
     }
-    return col;
+    return mix(col, pic, cm);
   }
   void main() {
     vec2 c = vUv * 2.0 - 1.0;

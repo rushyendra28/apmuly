@@ -113,9 +113,11 @@ export const RELIEF_FRAGMENT = `
     col *= 1.0 + m.x * m.y * 0.35 - m.x * seam * 0.7;
     col = mix(col, lineCol, m.x * seam * 0.25);
     col *= 1.0 + 0.1 * uPulse;
-    float edge = min(min(vUv.x, 1.0 - vUv.x), min(vUv.y, 1.0 - vUv.y));
-    col = mix(lineCol, col, smoothstep(0.0, 0.006, edge));
-    gl_FragColor = vec4(col, 1.0);
+    // A rounded, softly fading edge: no hard square outline around the moving plate.
+    vec2 q = abs(vUv - 0.5) - vec2(0.5 - 0.1);
+    float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.06;
+    float alpha = 1.0 - smoothstep(-0.03, 0.03, sd);
+    gl_FragColor = vec4(col, alpha);
   }`;
 
 export const BACKDROP_VERTEX = FULLSCREEN_VERTEX;

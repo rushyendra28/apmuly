@@ -2,29 +2,43 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { CoverTheme } from './coverTheme.js';
 import { GlyphText } from '../engine/lyrics/glyphText.js';
 import { fullscreenQuad } from '../engine/fullscreen.js';
-import { GLYPH_FRAGMENT, GLYPH_RAMP, GLYPH_VERTEX } from '../engine/shaders/glyph.js';
+import { GLYPH_CELL_ASPECT, GLYPH_FRAGMENT, GLYPH_RAMP, GLYPH_VERTEX } from '../engine/shaders/glyph.js';
 import { lyricColors } from '../core/lyricColors.js';
 import { damp } from '../core/easing.js';
 
 const VARIANT_INDEX = { portrait: 0, rain: 1, field: 2 };
-const ATLAS_CELL = 48;
+const ATLAS_H = 48;
+const ATLAS_W = Math.round(ATLAS_H * GLYPH_CELL_ASPECT);
+const CELL_ROWS = 80;
+const MIN_CELL_PX = 8;
 const MOUSE_IN = 10;
 const MOUSE_OUT = 1.6;
 
 const srgb = (rgb) => new THREE.Color().setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
 
+/** The character grid: cell size in pixels, and the whole cells the lyric strip covers (origin counted from the lower left). */
+export function cellGrid(height, dpr, strip) {
+  const cellH = Math.max(MIN_CELL_PX * dpr, height / CELL_ROWS);
+  const cellW = cellH * GLYPH_CELL_ASPECT;
+  const x = Math.ceil(strip.x / cellW);
+  const y = Math.ceil(strip.y / cellH);
+  const cols = Math.max(1, Math.floor((strip.x + strip.w) / cellW) - x);
+  const rows = Math.max(1, Math.floor((strip.y + strip.h) / cellH) - y);
+  return { cellW, cellH, x, y, cols, rows };
+}
+
 /** A strip of the ramp's characters, white on transparent, one per cell. */
 function glyphAtlas() {
   const canvas = document.createElement('canvas');
-  canvas.width = ATLAS_CELL * GLYPH_RAMP.length;
-  canvas.height = ATLAS_CELL;
+  canvas.width = ATLAS_W * GLYPH_RAMP.length;
+  canvas.height = ATLAS_H;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `700 ${ATLAS_CELL * 0.86}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+  ctx.font = `700 ${ATLAS_H * 0.92}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
   [...GLYPH_RAMP].forEach((char, i) => {
-    if (char !== ' ') ctx.fillText(char, i * ATLAS_CELL + ATLAS_CELL / 2, ATLAS_CELL / 2 + ATLAS_CELL * 0.04);
+    if (char !== ' ') ctx.fillText(char, i * ATLAS_W + ATLAS_W / 2, ATLAS_H / 2 + ATLAS_H * 0.04);
   });
   const texture = new THREE.CanvasTexture(canvas);
   texture.generateMipmaps = false;
@@ -45,6 +59,8 @@ export class GlyphTheme extends CoverTheme {
   static avoidsPanel = false;
   /** The strip has no plate (the field parts around the letters), so the gradient may run under it. */
   static gradientIgnoresText = true;
+  /** The field is already a flowing, cover-coloured shader; a gradient over it only fogs the characters. */
+  static allowsGradient = false;
 
   createLyrics() {
     return new GlyphText();
@@ -56,8 +72,8 @@ export class GlyphTheme extends CoverTheme {
     this.uniforms = {
       uCover: { value: null }, uAtlas: { value: this.atlas }, uText: { value: this.lyrics.texture },
       uRes: { value: new THREE.Vector2(1, 1) }, uMouse: { value: new THREE.Vector2(-1e4, -1e4) },
-      uPanel: { value: new THREE.Vector4() }, uStrip: { value: new THREE.Vector4() }, uClick: { value: new THREE.Vector3(0, 0, -1) },
-      uInk: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() }, uTint: { value: new THREE.Color() },
+      uPanel: { value: new THREE.Vector4() }, uStripCell: { value: new THREE.Vector4() }, uCell: { value: new THREE.Vector2(8, 14) }, uBias: { value: 0 }, uClick: { value: new THREE.Vector3(0, 0, -1) },
+      uInk: { value: new THREE.Color() }, uAccent: { value: new THREE.Color() },
       uPalA: { value: new THREE.Color() }, uPalB: { value: new THREE.Color() },
       uLo: { value: 0 }, uHi: { value: 1 }, uDpr: { value: 1 }, uTime: { value: 0 }, uPulse: { value: 0 }, uLevel: { value: 0 }, uDay: { value: 0 },
       uVariant: { value: 0 }, uTextAmt: { value: 0 }, uRise: { value: 0 }, uMouseAmt: { value: 0 },
@@ -70,6 +86,7 @@ export class GlyphTheme extends CoverTheme {
     this.uniforms.uCover.value = field.texture;
     this.uniforms.uLo.value = field.lo;
     this.uniforms.uHi.value = field.hi;
+    this.coverHeight = field.texture.image?.height ?? 512;
     this.paletteKey = null;
   }
 
@@ -126,7 +143,11 @@ export class GlyphTheme extends CoverTheme {
     u.uRise.value = s.rise;
     u.uVariant.value = VARIANT_INDEX[this.variant] ?? 0;
     u.uTextAmt.value = s.textAmt * (1 - s.noneAmt);
+    const grid = cellGrid(s.res.y, s.dpr, s.text);
+    u.uCell.value.set(grid.cellW, grid.cellH);
+    u.uStripCell.value.set(grid.x, grid.y, grid.cols, grid.rows);
+    u.uBias.value = Math.max(0, Math.log2(Math.max(1, (grid.cellH * (this.coverHeight ?? 512)) / s.panel.h)));
+    this.lyrics.setGrid(grid.cols, grid.rows);
     u.uPanel.value.set(s.panel.x, s.panel.y, s.panel.w, s.panel.h);
-    u.uStrip.value.set(s.text.x, s.text.y, s.text.w, s.text.h);
   }
 }

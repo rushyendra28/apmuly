@@ -40,6 +40,10 @@ public static class MediaSources
         _ => "your player",
     };
 
+    /// <summary>Spotify's reported position refreshes in coarse steps and trails the audio.</summary>
+    public static Sync.ClockProfile PositionProfile(this MediaSource source) =>
+        source == MediaSource.Spotify ? Sync.ClockProfile.Lagging : Sync.ClockProfile.Precise;
+
     /// <summary>Track-ID prefix, so nudges and timings never mix between players.</summary>
     public static string IdPrefix(this MediaSource source) => source switch
     {

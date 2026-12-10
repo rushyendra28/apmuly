@@ -1,3 +1,4 @@
+using Apmuly.Core.Media;
 using Apmuly.Core.Sync;
 
 namespace Apmuly.Core.Tests.Sync;
@@ -51,4 +52,34 @@ public class PlaybackClockTests
     [Fact]
     public void PausedClockFollowsSeeksEvenOnSlowSamples() =>
         Assert.Equal(42, new PlaybackClock(10, 100, false).Correcting(42, 101, 0.5, false).Position(102));
+
+    [Fact]
+    public void LaggingIgnoresStaleReading() =>
+        Assert.True(Running.Correcting(10.3, 101, 0.02, true, ClockProfile.Lagging).Position(101) >= 10.99);
+
+    [Fact]
+    public void LaggingTrustsReadingAhead() =>
+        Assert.True(Running.Correcting(11.4, 101, 0.02, true, ClockProfile.Lagging).Position(101) > 11.25);
+
+    [Fact]
+    public void LaggingConfirmsBackwardsSeek()
+    {
+        var clock = Running;
+        for (var i = 1; i <= 4; i++)
+        {
+            clock = clock.Correcting(10 + i * 0.5 - 1.2, 100 + i * 0.5, 0.02, true, ClockProfile.Lagging);
+        }
+        Assert.True(Math.Abs(clock.Position(102) - 10.8) < 0.01);
+    }
+
+    [Fact]
+    public void LaggingSnapsBigBackwardsJump() =>
+        Assert.Equal(2, Running.Correcting(2, 101, 0.02, true, ClockProfile.Lagging).Position(101));
+
+    [Fact]
+    public void SpotifyIsLaggingAppleMusicPrecise()
+    {
+        Assert.Equal(ClockProfile.Lagging, MediaSource.Spotify.PositionProfile());
+        Assert.Equal(ClockProfile.Precise, MediaSource.AppleMusic.PositionProfile());
+    }
 }

@@ -12,6 +12,14 @@ public enum MediaSource: String, Sendable, CaseIterable, Codable {
         }
     }
 
+    /// Spotify's reported position refreshes in coarse steps and trails the audio.
+    public var clockProfile: ClockProfile {
+        switch self {
+        case .appleMusic: .precise
+        case .spotify: .lagging
+        }
+    }
+
     /// Spotify also plays ads and podcast episodes; only tracks have lyrics.
     public func isSong(trackID: String) -> Bool {
         switch self {

@@ -59,4 +59,47 @@ struct PlaybackClockTests {
         let paused = PlaybackClock(position: 10, hostTime: 100, isRunning: false)
         #expect(paused.correcting(position: 42, at: 101, latency: 0.5, isRunning: false).position(at: 102) == 42)
     }
+
+    // MARK: - Lagging sources (Spotify)
+
+    @Test("Lagging: a stale reading does not drag the clock backwards")
+    func laggingIgnoresStale() {
+        // Predicted 11.0; Spotify still reports 10.3 (stale by 0.7 s)
+        let corrected = running.correcting(position: 10.3, at: 101, latency: 0.02, isRunning: true, profile: .lagging)
+        #expect(corrected.position(at: 101) >= 10.99)
+    }
+
+    @Test("Lagging: a reading ahead of the clock is trusted quickly")
+    func laggingTrustsAhead() {
+        let corrected = running.correcting(position: 11.4, at: 101, latency: 0.02, isRunning: true, profile: .lagging)
+        #expect(corrected.position(at: 101) > 11.25)
+    }
+
+    @Test("Lagging: repeated trailing readings are a backwards seek")
+    func laggingConfirmsSeek() {
+        var clock = running
+        for i in 1...4 {
+            let host = 100 + Double(i) * 0.5
+            clock = clock.correcting(position: 10 + Double(i) * 0.5 - 1.2, at: host, latency: 0.02, isRunning: true, profile: .lagging)
+        }
+        #expect(abs(clock.position(at: 102) - 10.8) < 0.01)
+    }
+
+    @Test("Lagging: a big backwards jump snaps at once")
+    func laggingSnapsBigSeek() {
+        let corrected = running.correcting(position: 2, at: 101, latency: 0.02, isRunning: true, profile: .lagging)
+        #expect(corrected.position(at: 101) == 2)
+    }
+
+    @Test("Lagging: a moderately slow poll is still used")
+    func laggingUsesSlowerPolls() {
+        let corrected = running.correcting(position: 11.4, at: 101, latency: 0.25, isRunning: true, profile: .lagging)
+        #expect(corrected.position(at: 101) > 11.25)
+    }
+
+    @Test("Spotify uses the lagging profile, Apple Music the precise one")
+    func sourceProfiles() {
+        #expect(MediaSource.spotify.clockProfile == .lagging)
+        #expect(MediaSource.appleMusic.clockProfile == .precise)
+    }
 }

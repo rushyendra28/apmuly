@@ -290,7 +290,8 @@ final class NowPlayingModel: ObservableObject {
 
     private func sample(from poll: PlayerPoll, duration: TimeInterval) -> PlaybackSample {
         PlaybackSample(trackID: poll.trackID, position: poll.position, duration: duration,
-                       state: poll.state, hostTime: poll.hostTime, latency: poll.latency)
+                       state: poll.state, hostTime: poll.hostTime, latency: poll.latency,
+                       profile: bridge.current?.clockProfile ?? .precise)
     }
 
     /// Known duration, or fetches track metadata (and kicks off lyrics + artwork loads) for a new track.

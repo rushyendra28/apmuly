@@ -11,11 +11,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rushyendra28/apmuly/releases/latest/download/Apmuly-1.5.0.dmg"><b>⬇ Download for Mac</b></a>
+  <a href="https://github.com/rushyendra28/apmuly/releases/latest/download/Apmuly-1.5.1.dmg"><b>⬇ Download for Mac</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/rushyendra28/apmuly/releases/latest/download/Apmuly-Windows-1.5.0-x64.zip"><b>⬇ Download for Windows</b></a>
+  <a href="https://github.com/rushyendra28/apmuly/releases/latest/download/Apmuly-Windows-1.5.1-x64.zip"><b>⬇ Download for Windows</b></a>
   <br>
-  <sub>Version 1.5.0 · <a href="https://github.com/rushyendra28/apmuly/releases/latest/download/Apmuly-Windows-1.5.0-arm64.zip">Windows on ARM</a>
+  <sub>Version 1.5.1 · <a href="https://github.com/rushyendra28/apmuly/releases/latest/download/Apmuly-Windows-1.5.1-arm64.zip">Windows on ARM</a>
   · <a href="https://github.com/rushyendra28/apmuly/releases/latest">all downloads and release notes</a></sub>
 </p>
 

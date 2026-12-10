@@ -80,7 +80,7 @@ public sealed record PlaybackTracker
             // Probably a transition whose track id hasn't caught up yet: keep the old clock.
             return new PlaybackTracker(deck, outgoing, hold, t);
         }
-        var clock = deck.Clock.Correcting(sample.Position, t, sample.Latency, isRunning);
+        var clock = deck.Clock.Correcting(sample.Position, t, sample.Latency, isRunning, sample.Profile);
         var updated = new Deck(deck.TrackId, sample.Duration, clock, deck.Since);
         return new PlaybackTracker(updated, outgoing, null, t);
     }

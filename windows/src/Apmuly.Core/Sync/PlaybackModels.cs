@@ -11,7 +11,9 @@ public enum PlayerState
 /// <param name="Duration">0 when unknown.</param>
 /// <param name="HostTime">Monotonic seconds when the position was valid.</param>
 /// <param name="Latency">How imprecise the reading's timing is (seconds).</param>
-public sealed record PlaybackSample(string TrackId, double Position, double Duration, PlayerState State, double HostTime, double Latency);
+/// <param name="Profile">How this player's positions behave (drives how the clock trusts them).</param>
+public sealed record PlaybackSample(string TrackId, double Position, double Duration, PlayerState State, double HostTime, double Latency,
+                                    ClockProfile Profile = ClockProfile.Precise);
 
 /// <param name="Duration">0 when unknown.</param>
 /// <param name="Since">Host time this deck became current (drives the fade-in).</param>

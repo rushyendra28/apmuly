@@ -14,9 +14,13 @@ public struct PlaybackSample: Sendable, Equatable {
     /// Monotonic seconds at the midpoint of the Apple Event round-trip.
     public let hostTime: TimeInterval
     public let latency: TimeInterval
+    /// How this player's positions behave (drives how the clock trusts them).
+    public let profile: ClockProfile
 
     public init(trackID: String, position: TimeInterval, duration: TimeInterval,
-                state: PlayerState, hostTime: TimeInterval, latency: TimeInterval) {
+                state: PlayerState, hostTime: TimeInterval, latency: TimeInterval,
+                profile: ClockProfile = .precise) {
+        self.profile = profile
         self.trackID = trackID
         self.position = position
         self.duration = duration
@@ -140,7 +144,8 @@ public struct PlaybackTracker: Sendable, Equatable {
             return PlaybackTracker(current: deck, outgoing: outgoing, pendingJump: hold, lastHostTime: t)
         }
         let clock = deck.clock.correcting(position: sample.position, at: t,
-                                          latency: sample.latency, isRunning: isRunning)
+                                          latency: sample.latency, isRunning: isRunning,
+                                          profile: sample.profile)
         let updated = Deck(trackID: deck.trackID, duration: sample.duration, clock: clock, since: deck.since)
         return PlaybackTracker(current: updated, outgoing: outgoing, pendingJump: nil, lastHostTime: t)
     }

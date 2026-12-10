@@ -30,7 +30,8 @@ public static class TimelineSampler
 
     /// <param name="hostTime">Monotonic seconds now.</param>
     /// <param name="now">Wall-clock time now (SMTC timestamps are wall-clock).</param>
-    public static PlaybackSample ToSample(string trackId, TimelineSnapshot snapshot, double hostTime, DateTimeOffset now)
+    public static PlaybackSample ToSample(string trackId, TimelineSnapshot snapshot, double hostTime, DateTimeOffset now,
+                                          ClockProfile profile = ClockProfile.Precise)
     {
         ArgumentNullException.ThrowIfNull(trackId);
         ArgumentNullException.ThrowIfNull(snapshot);
@@ -44,7 +45,7 @@ public static class TimelineSampler
         {
             position = Math.Min(position, duration);
         }
-        return new PlaybackSample(trackId, position, duration, snapshot.State, hostTime, SnapshotLatency);
+        return new PlaybackSample(trackId, position, duration, snapshot.State, hostTime, SnapshotLatency, profile);
     }
 
     /// <summary>Seconds since the snapshot was taken, or 0 when its timestamp is unusable.</summary>

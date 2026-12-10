@@ -25,7 +25,7 @@ public static class MediaSampler
         {
             return Stopped(hostTime);
         }
-        var probe = TimelineSampler.ToSample(string.Empty, reading.Timeline, hostTime, now);
+        var probe = TimelineSampler.ToSample(string.Empty, reading.Timeline, hostTime, now, source.PositionProfile());
         var id = source.IdPrefix() + TrackIdentity.Compute(metadata.Title, metadata.Artist, metadata.Album, probe.Duration);
         var track = new TrackInfo(id, metadata.Title, metadata.Artist, metadata.Album, probe.Duration,
                                   source == MediaSource.Other ? string.Empty : source.DisplayName(),

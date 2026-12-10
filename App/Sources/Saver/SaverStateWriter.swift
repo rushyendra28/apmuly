@@ -34,7 +34,7 @@ final class SaverStateWriter {
         let track = state.trackID.flatMap { id in callsByTrack[id].map { SaverTrack(trackID: id, calls: $0) } }
         for directory in SaverFiles.writeDirectories() {
             do {
-                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
                 if let track, track != writtenTrack {
                     try JSONEncoder().encode(track).write(to: directory.appendingPathComponent(SaverFiles.trackName), options: .atomic)
                 }

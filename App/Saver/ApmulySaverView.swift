@@ -13,6 +13,8 @@ final class ApmulySaverView: ScreenSaverView, WKNavigationDelegate {
     private static let bandCount = 24
     /// If the app stopped updating (quit) a while ago, the song is treated as paused.
     private static let staleAfter: TimeInterval = 8
+    /// Covers with lyrics are a few hundred KB; anything much bigger isn't ours.
+    private static let maxFileBytes: off_t = 8_000_000
 
     private static let logger = Logger(subsystem: "io.github.rushyendra28.apmuly.saver", category: "saver")
     private var reportedSource: String?
@@ -106,14 +108,29 @@ final class ApmulySaverView: ScreenSaverView, WKNavigationDelegate {
 
     // MARK: - State
 
+    /// Reads a hand-over file only if it is really ours: a regular file (no symlink) owned by this user,
+    /// not writable by anyone else, and of sane size. The shared folder is readable by every user on the Mac.
+    private static func trustedData(at url: URL) -> Data? {
+        var info = stat()
+        guard lstat(url.path, &info) == 0,
+              (info.st_mode & S_IFMT) == S_IFREG,
+              info.st_uid == getuid(),
+              info.st_mode & (S_IWGRP | S_IWOTH) == 0,
+              info.st_size > 0, info.st_size <= maxFileBytes
+        else { return nil }
+        return try? Data(contentsOf: url)
+    }
+
     private func loadState() {
         // The newest copy wins (both locations are written by the app).
+        let wall = Date().timeIntervalSince1970
         var best: (state: SaverState, track: SaverTrack?)?
         for directory in SaverFiles.readDirectories() {
-            guard let data = try? Data(contentsOf: directory.appendingPathComponent(SaverFiles.stateName)),
-                  let found = try? JSONDecoder().decode(SaverState.self, from: data) else { continue }
+            guard let data = Self.trustedData(at: directory.appendingPathComponent(SaverFiles.stateName)),
+                  let found = try? JSONDecoder().decode(SaverState.self, from: data),
+                  found.writtenAt <= wall + 60 else { continue }
             if let current = best, current.state.writtenAt >= found.writtenAt { continue }
-            let trackData = try? Data(contentsOf: directory.appendingPathComponent(SaverFiles.trackName))
+            let trackData = Self.trustedData(at: directory.appendingPathComponent(SaverFiles.trackName))
             best = (found, trackData.flatMap { try? JSONDecoder().decode(SaverTrack.self, from: $0) })
             if reportedSource != directory.path {
                 reportedSource = directory.path
@@ -125,7 +142,7 @@ final class ApmulySaverView: ScreenSaverView, WKNavigationDelegate {
             if let track = best.track { self.track = track }
         } else if !reportedMissing {
             reportedMissing = true
-            Self.logger.error("No Apmuly state readable by the screen saver (is the app running?)")
+            Self.logger.error("No trusted Apmuly state readable by the screen saver (is the app running?)")
         }
     }
 

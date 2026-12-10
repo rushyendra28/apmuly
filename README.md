@@ -34,7 +34,39 @@
 | **Paper Brush** | **Visualizer** (songs without lyrics) |
 | ![Bold words on painted colour with a hand-drawn brush underline](docs/images/paper-brush.jpg) | ![A spectrum ring of rounded bars around an iridescent pearl](docs/images/visualizer.jpg) |
 
+| **Press** — risograph and dithering | **Signal** — CRT and infrared |
+|---|---|
+| ![The cover printed as two-ink halftone dots, with the sung line set as a riso poster beside it](docs/images/press.jpg) | ![The cover on a curved infrared CRT with detector boxes and a terminal transcript strip](docs/images/signal.jpg) |
+| **Relief** — wireframe and topographic lines | **Glyph** — interactive ASCII |
+| ![The cover as a swaying terrain plate with contour lines and a survey strip for the lyrics](docs/images/relief.jpg) | ![The cover drawn as ASCII characters with the sung line as an ASCII banner](docs/images/glyph.jpg) |
+| **Glyph · Rain** | **Glyph · light look** |
+| ![Falling characters revealing the cover, with the lyric banner below](docs/images/glyph-rain.jpg) | ![The ASCII cover and banner on a light paper background](docs/images/glyph-light.jpg) |
+| **Glyph · No lyrics** (cover and caption) | |
+| ![The ASCII cover with a glass "now playing" caption card](docs/images/glyph-no-lyrics.jpg) | |
+
 <sub>Screenshots use the built-in demo with placeholder words.</sub>
+
+## What's new in 1.5
+
+- **Three new cover themes — Press, Signal and Relief** — each with its own way to show the cover and the sung line
+  (riso poster, infrared CRT transcript, topographic survey strip), several styles each (**V**), and a No-lyrics caption.
+- **Glyph, an interactive ASCII theme** — the cover is drawn as characters in its own colours, sampled per cell with
+  edges sharpened so the picture stays readable. The sung line is an **ASCII banner** built from a 5×7 pixel font, one
+  font pixel per character cell: sung letters are dense and bright, upcoming ones dim, and the word being sung takes an
+  accent colour from the cover. Other alphabets fall back to a normal font on the same grid. Move the mouse to push
+  characters aside; click to send a ring through them. Styles: Portrait, Rain and Field.
+- **Effects on every theme** — a flowing shader gradient in the cover's colours and liquid-glass controls
+  (**F** to switch). The gradient fades out softly around the cover and lyrics, and is left off Signal (the CRT look)
+  and Glyph (which is already a flowing field).
+- **Soft, rounded cover edges** — Press, Signal, Relief and Glyph no longer end in a hard square outline.
+- **Song-change transition** — the next song's scene resolves from a mosaic of blocks in its own colours; Relief
+  breaks its plate into rising voxel blocks.
+- **Screen saver (Mac)** — shows your last theme and look with the song that was playing, and can cover a locked Mac.
+- **Covers that always show** — if Apple Music or Spotify doesn't hand over the artwork straight away, Apmuly retries
+  while the song plays and, if the player has none, looks the cover up online (Apple's public iTunes Search), so the
+  stage doesn't fall back to a plain colour block.
+- **Mac mouse and keyboard fixes** — the stage now receives clicks and the **V / D / F** keys.
+- Emoji reactions were removed.
 
 ---
 
@@ -201,8 +233,9 @@ is your own adjustment.
 
 ## Privacy
 
-- **Lyrics lookup:** Apmuly sends the song's title, artist, album and length to [lrclib.net](https://lrclib.net). That's
-  the only thing that leaves your Mac.
+- **Lyrics lookup:** Apmuly sends the song's title, artist, album and length to [lrclib.net](https://lrclib.net).
+- **Cover lookup (only when the player has no artwork):** the title, artist and album go to Apple's public iTunes Search
+  to find the cover. Nothing else leaves your Mac.
 - **Everything else stays on your Mac:** speech
   recognition for auto-sync, and the audio analysis. Audio is never recorded, saved or sent anywhere, and lyric text
   isn't logged.

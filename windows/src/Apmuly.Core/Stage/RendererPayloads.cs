@@ -1,5 +1,4 @@
 using System.Text.Json.Serialization;
-using Apmuly.Core.Insights;
 using Apmuly.Core.Lyrics;
 
 namespace Apmuly.Core.Stage;
@@ -28,30 +27,6 @@ public sealed record LyricsPayload(
         var lines = document.Lines.Select(line => new Line(line.Start, line.End, line.Text,
             line.Words.Select(w => new Word(w.Text, w.Start, w.End)).ToArray())).ToArray();
         return new LyricsPayload(trackId, document.Timing.WireName(), lines);
-    }
-}
-
-public sealed record InsightsPayload(
-    [property: JsonPropertyName("trackID")] string TrackId,
-    [property: JsonPropertyName("lines")] IReadOnlyList<InsightsPayload.Line> Lines)
-{
-    public sealed record Item(
-        [property: JsonPropertyName("word")] string Word,
-        [property: JsonPropertyName("emoji")] string? Emoji,
-        [property: JsonPropertyName("wordIndex")] int? WordIndex);
-
-    public sealed record Line(
-        [property: JsonPropertyName("index")] int Index,
-        [property: JsonPropertyName("emoji")] string? Emoji,
-        [property: JsonPropertyName("burst")] bool Burst,
-        [property: JsonPropertyName("objects")] IReadOnlyList<Item> Objects);
-
-    public static InsightsPayload From(string trackId, IReadOnlyDictionary<int, LineInsight> insights)
-    {
-        ArgumentNullException.ThrowIfNull(insights);
-        var lines = insights.OrderBy(kv => kv.Key).Select(kv => new Line(kv.Key, kv.Value.Emoji, kv.Value.Burst,
-            kv.Value.Objects.Select(o => new Item(o.Word, o.Emoji, o.WordIndex)).ToArray())).ToArray();
-        return new InsightsPayload(trackId, lines);
     }
 }
 
@@ -88,8 +63,7 @@ public sealed record StatusPayload(
 public sealed record OptionsPayload(
     [property: JsonPropertyName("forwardKeys")] bool ForwardKeys,
     [property: JsonPropertyName("sheet")] bool Sheet,
-    [property: JsonPropertyName("pacing")] bool Pacing,
-    [property: JsonPropertyName("emoji")] bool Emoji);
+    [property: JsonPropertyName("pacing")] bool Pacing);
 
 public sealed record DeckPayload(
     [property: JsonPropertyName("trackID")] string TrackId,

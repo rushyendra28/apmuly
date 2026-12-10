@@ -109,27 +109,6 @@ function stack(widths, view, margin) {
   return { size, margin, gap: GAP_EM * size, words, bars: [], repeats, copies };
 }
 
-/**
- * Where an emoji should sit for word `i`, in free space and never on another row: after the word when it
- * ends its row and there's room, else before the row when it starts it, else above it on the top row,
- * otherwise tucked low after its last letter.
- * @param {{width: number}} [view] the window, to check there's room at the sides
- * @returns {{x: number, y: number}} centre
- */
-export function besideWord(layout, widths, i, stickerSize, view = { width: Infinity }) {
-  const word = layout.words[i];
-  const half = (widths[i] * layout.size) / 2;
-  const rowMates = layout.words.map((w, j) => ({ w, j })).filter(({ w }) => w.row === word.row);
-  const edge = view.width / 2 - stickerSize * 0.6;
-  const after = word.x + half + stickerSize * 0.6;
-  if (rowMates.every(({ j }) => j <= i) && after <= edge) return { x: after, y: word.y + layout.size * 0.05 };
-  const first = rowMates[0].j;
-  const rowStart = layout.words[first].x - (widths[first] * layout.size) / 2 - stickerSize * 0.6;
-  if (rowStart >= -edge) return { x: rowStart, y: word.y + layout.size * 0.05 };
-  if (word.row === 0) return { x: word.x + half - stickerSize * 0.2, y: word.y + layout.size * 0.55 + stickerSize * 0.45 };
-  return { x: word.x + half - stickerSize * 0.1, y: word.y - layout.size * 0.1 };
-}
-
 function blockHeight(rowCount, em) {
   return (rowCount - 1) * em * LEADING + em;
 }

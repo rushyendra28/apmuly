@@ -2,7 +2,7 @@ import ApmulyCore
 import SwiftUI
 
 /// Lyrics mode: the whole song as a readable sheet. The current line fills word by word and is
-/// kept centred; past lines fade, upcoming lines wait. Emoji from the lyric analysis trail each line.
+/// kept centred; past lines fade, upcoming lines wait.
 struct LyricsMachineView: View {
     @ObservedObject var model: NowPlayingModel
     var showsNoLyricsCaption = true
@@ -14,7 +14,7 @@ struct LyricsMachineView: View {
                 if doc.timing == .unsynced {
                     UnsyncedView(doc: doc)
                 } else {
-                    LyricsSheet(doc: doc, position: deck.lyricsPosition, insights: model.insights[deck.trackID] ?? [:])
+                    LyricsSheet(doc: doc, position: deck.lyricsPosition)
                         .id(deck.trackID)
                 }
             } else {
@@ -27,7 +27,6 @@ struct LyricsMachineView: View {
 private struct LyricsSheet: View {
     let doc: LyricsDocument
     let position: TimeInterval
-    let insights: [Int: LineInsight]
 
     private static let edgeFade = Gradient(stops: [
         .init(color: .clear, location: 0), .init(color: .black, location: 0.18),
@@ -42,8 +41,7 @@ private struct LyricsSheet: View {
                     Color.clear.frame(height: 240)
                     ForEach(doc.lines.indices, id: \.self) { i in
                         LyricRow(line: doc.lines[i], relation: relation(of: i, current: current),
-                                 position: i == current ? position : nil,
-                                 emoji: LineDecoration.emoji(for: insights[i]))
+                                 position: i == current ? position : nil)
                             .id(i)
                     }
                     Color.clear.frame(height: 280)
@@ -73,7 +71,6 @@ private struct LyricRow: View {
     let relation: Relation
     /// Playback position, only for the current line (drives the word fill).
     let position: TimeInterval?
-    let emoji: String
 
     private static let font = Font.system(size: 36, weight: .heavy, design: .rounded)
 
@@ -94,11 +91,9 @@ private struct LyricRow: View {
         } else if relation == .current, let position {
             karaoke(at: position)
         } else {
-            Text(line.text + trailing).foregroundStyle(.white.opacity(relation == .past ? 0.3 : 0.5))
+            Text(line.text).foregroundStyle(.white.opacity(relation == .past ? 0.3 : 0.5))
         }
     }
-
-    private var trailing: String { emoji.isEmpty ? "" : "  " + emoji }
 
     /// Sung words light up progressively; upcoming words stay dim.
     /// (`foregroundColor` + `Text` concatenation keep this a `Text` on macOS 12.)
@@ -111,6 +106,6 @@ private struct LyricRow: View {
                 .foregroundColor(Color.white.opacity(0.35 + 0.65 * fill))
             return text + piece
         }
-        return words + Text(trailing)
+        return words
     }
 }

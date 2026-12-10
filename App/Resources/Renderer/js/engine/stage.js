@@ -4,6 +4,7 @@ import { RenderPass } from '../../vendor/addons/postprocessing/RenderPass.js';
 import { OutputPass } from '../../vendor/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from '../../vendor/addons/postprocessing/ShaderPass.js';
 import { SongTransition } from './songTransition.js';
+import { Effects } from './effects.js';
 
 export const CAMERA_Z = 16;
 
@@ -41,6 +42,8 @@ export class Stage {
         }`,
     });
     this.composer.addPass(this.flipPass);
+    this.effects = new Effects();
+    this.composer.addPass(this.effects.pass);
     this.transition = new SongTransition();
     this.composer.addPass(this.transition.pass);
 

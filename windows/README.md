@@ -33,7 +33,6 @@ Start Apple Music or Spotify, play a song, and open Apmuly. Lyrics come from [LR
 | `0` | Reset this song's nudge |
 | `R` | Retry lyrics after a failure |
 | `P` | Turn live singer pacing on or off (remembered; on by default) |
-| `E` | Show or hide emoji (remembered; on by default) |
 | `S` | Player to follow: Auto → Apple Music → Spotify → Auto (remembered) |
 
 Themes:
@@ -41,7 +40,7 @@ Themes:
 - **Kinetic Depth** — chrome words flying through warp-speed streaks.
 - **Grunge** — black grotesk lyrics spray onto creased paper as they're sung, with grainy album-colour paint.
 - **Paper Brush** — bold words pop onto notebook paper, painted colour or a starry night as they're sung, with
-  hand-drawn brush doodles, die-cut emoji stickers and torn paper labels.
+  hand-drawn brush doodles, die-cut stickers and torn paper labels.
 
 A saved theme that no longer exists (such as Fisheye from an earlier version) falls back to Kinetic Depth.
 
@@ -56,7 +55,7 @@ Everything lives under `%LOCALAPPDATA%\Apmuly`:
 
 | Path | What |
 | --- | --- |
-| `settings.json` | Theme, mode, live singer pacing, emoji and the followed player |
+| `settings.json` | Theme, mode, live singer pacing and the followed player |
 | `offsets.json` | Per-song lyric nudges |
 | `Lyrics\` | LRCLIB results cache (one hashed JSON file per song; "not found" is re-checked after 3 days) |
 | `Timing\` | Learned word timings (reserved; nothing writes it on Windows yet) |
@@ -78,7 +77,6 @@ Uninstall: delete the unzipped folder and `%LOCALAPPDATA%\Apmuly`.
 - **Lyrics:** cache → LRCLIB exact lookup → ranked search, with automatic retries (5 s, 20 s, 60 s) when
   LRCLIB is busy (HTTP 5xx / 429) or you're offline. Line-synced lyrics get estimated word timings, which the
   stage then moves onto the singer's vocal onsets as the song plays.
-- **Emoji:** keyword lexicons pick emotion emoji and emoji for things a line mentions.
 - **Beat:** WASAPI loopback of the default output device feeds a 24-band spectrum and bass level to the stage.
 
 ## Differences from the Mac app
@@ -89,7 +87,6 @@ Uninstall: delete the unzipped folder and `%LOCALAPPDATA%\Apmuly`.
 | Live word pacing: each word starts on the singer's vocal onset (in the shared stage) | **Same** — fed by the loopback spectrum, and it self-calibrates to the output delay; toggle with `P` |
 | Speech recognition learns word timings and auto-syncs early/late lyric files | Not available (no speech pipeline yet); use `[` / `]` to nudge a whole song |
 | Measures output-device latency (e.g. Bluetooth) | Not measured; live pacing's calibration absorbs most of it, nudge for the rest |
-| On-device language model (macOS 26) or NaturalLanguage sentiment for emoji | Keyword lexicons only (no sentiment model), so fewer emotion emoji |
 | Audio tap of Music.app only | Loopback of everything the PC plays (other apps' sound affects the beat) |
 | Status captions drawn natively; the page draws the Lyrics-mode sheet | The page draws both (WPF can't draw over WebView2) |
 | AutoMix crossfades shown as two decks | Supported by the same tracker, but Apple Music for Windows may not crossfade |
@@ -114,7 +111,7 @@ Layout:
 windows/
   Apmuly.Windows.sln
   Directory.Build.props        shared settings (nullable, warnings as errors in src/, version)
-  src/Apmuly.Core/             net10.0, no Windows APIs: lyrics, matching, LRCLIB, sync, insights,
+  src/Apmuly.Core/             net10.0, no Windows APIs: lyrics, matching, LRCLIB, sync,
                                palettes, audio analysis, renderer payloads, the page conversation
   src/Apmuly.Windows/          WPF + WebView2 host, SMTC reader, WASAPI loopback
   tests/Apmuly.Core.Tests/     xUnit tests (ported from the Swift suite, plus Windows-specific logic)

@@ -3,7 +3,7 @@ namespace Apmuly.Core.Stage;
 /// <summary>How lyrics are presented.</summary>
 public enum StageMode
 {
-    /// <summary>3D themed lyrics with emoji and pictures.</summary>
+    /// <summary>3D themed lyrics and pictures.</summary>
     Visualizer,
     /// <summary>A readable lyrics sheet over the theme's (dimmed) 3D scene.</summary>
     Lyrics,
@@ -20,7 +20,7 @@ public enum StageTheme
     Grunge,
     /// <summary>
     /// Bold words pop onto notebook paper, painted colour or a starry night as they're sung, with hand-drawn
-    /// brush doodles, die-cut emoji stickers and torn paper labels.
+    /// brush doodles, die-cut stickers and torn paper labels.
     /// </summary>
     Paper,
     /// <summary>The cover printed as a risograph and/or dithered print in inks taken from its own colours.</summary>
@@ -29,6 +29,8 @@ public enum StageTheme
     Signal,
     /// <summary>The cover as terrain: topographic contour lines and/or a wireframe mesh.</summary>
     Relief,
+    /// <summary>The cover and lyrics as an interactive ASCII field in the cover's colours.</summary>
+    Glyph,
 }
 
 public static class StageOptionNames
@@ -47,6 +49,7 @@ public static class StageOptionNames
         StageTheme.Press => "press",
         StageTheme.Signal => "signal",
         StageTheme.Relief => "relief",
+        StageTheme.Glyph => "glyph",
         _ => "kinetic",
     };
 
@@ -80,6 +83,7 @@ public static class StageOptionNames
         "press" => StageTheme.Press,
         "signal" => StageTheme.Signal,
         "relief" => StageTheme.Relief,
+        "glyph" => StageTheme.Glyph,
         _ => null,
     };
 }

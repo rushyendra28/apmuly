@@ -4,7 +4,7 @@
 //
 // Usage: node scripts/preview-themes.mjs <outDir> [seconds=4] [scenes=lyrics,nolyrics,grunge,…] [sizes=1280x720]
 // Several window sizes (e.g. 1280x720,700x900,1920x800) each get their own screenshots: <scene>-<size>.png.
-// 'lyrics' = Kinetic Depth with placeholder lyrics + emoji; 'nolyrics' = its visualizer for songs without
+// 'lyrics' = Kinetic Depth with placeholder lyrics; 'nolyrics' = its visualizer for songs without
 // lyrics; 'grunge' / 'paper' (+ '-nolyrics') = the same scenes in the other themes; 'sheet' = Lyrics mode.
 // Serves App/Resources/Renderer itself on 127.0.0.1:8765 while it runs.
 import { spawn } from 'node:child_process';
@@ -43,6 +43,15 @@ const SCENES = {
   'signal-song': 'demo&t=0.5&theme=signal&song=7',
   'relief-colors': 'demo&t=0.5&theme=relief&swap=0',
   'saver-relief': 'demo&t=0.5&theme=relief&saver=1',
+  glyph: 'demo&t=0.5&theme=glyph',
+  'glyph-light': 'demo&t=0.5&theme=glyph&appearance=light',
+  'glyph-rain': 'demo&t=0.5&theme=glyph&variant=rain',
+  'glyph-field': 'demo&t=0.5&theme=glyph&variant=field',
+  'glyph-none': 'demo&t=0.5&theme=glyph&mode=none',
+  'kinetic-fx': 'demo&t=0.5',
+  'grunge-fx': 'demo&t=0.5&theme=grunge',
+  'press-fx': 'demo&t=0.5&theme=press',
+  'relief-fx': 'demo&t=0.5&theme=relief',
   'press-none': 'demo&t=0.5&theme=press&mode=none',
   'press-none-dark': 'demo&t=0.5&theme=press&mode=none&appearance=dark',
   'signal-none': 'demo&t=0.5&theme=signal&mode=none',

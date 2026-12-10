@@ -24,7 +24,6 @@ const css = `
   .sheet-line.past { color: var(--past); }
   .sheet-line.current .sheet-word { background-image: linear-gradient(90deg, var(--hi) var(--p, 0%), var(--dim) var(--p, 0%));
     -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .sheet-emoji { margin-left: 0.4em; }
   #status { position: fixed; left: 0; right: 0; top: 42%; text-align: center; pointer-events: none;
     font: 600 clamp(16px, 2vw, 22px)/1.4 -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif;
     color: var(--status, rgba(255,255,255,0.7)); opacity: 0; transition: opacity 0.4s; }
@@ -71,10 +70,9 @@ export class LyricsSheet {
   /**
    * @param {boolean} visible lyrics mode with the HTML sheet enabled
    * @param {object|null} deck current deck (paced doc, position, lineIndex)
-   * @param {Map<number, {emoji?: string}>|null} insights
    * @param {{lyric: string, highlight: string}} palette
    */
-  update(visible, deck, insights, palette) {
+  update(visible, deck, palette) {
     const show = visible && Boolean(deck?.doc);
     if (show !== this.visible) {
       this.visible = show;
@@ -83,17 +81,16 @@ export class LyricsSheet {
     }
     if (!show) return;
     this.#colors(palette);
-    // Rebuild for a new song, new lyrics or late-arriving emoji (the paced doc changes identity often, so
+    // Rebuild for a new song, or new lyrics (the paced doc changes identity often, so
     // compare its words instead).
     if (deck.doc !== this.lastDoc) {
       this.lastDoc = deck.doc;
       this.docSignature = deck.doc.lines.map((l) => `${l.t}|${l.w.length}`).join('\n');
     }
     const signature = this.docSignature;
-    if (deck.trackID !== this.trackID || signature !== this.signature || insights !== this.insights) {
+    if (deck.trackID !== this.trackID || signature !== this.signature) {
       this.signature = signature;
-      this.insights = insights;
-      this.#build(deck, insights);
+      this.#build(deck);
     }
     this.#follow(deck);
   }
@@ -105,11 +102,11 @@ export class LyricsSheet {
     this.root.style.setProperty('--past', light ? 'rgba(21,21,21,0.28)' : 'rgba(255,255,255,0.28)');
   }
 
-  #build(deck, insights) {
+  #build(deck) {
     this.trackID = deck.trackID;
     this.lineCount = deck.doc.lines.length;
     this.current = null;
-    this.lines = deck.doc.lines.map((line, index) => {
+    this.lines = deck.doc.lines.map((line) => {
       const el = document.createElement('div');
       el.className = 'sheet-line';
       if (line.t === '') {
@@ -123,8 +120,6 @@ export class LyricsSheet {
         if (i < line.w.length - 1) el.append(' ');
         return span;
       });
-      const emoji = insights?.get(index)?.emoji;
-      if (emoji) el.append(Object.assign(document.createElement('span'), { className: 'sheet-emoji', textContent: emoji }));
       return { el, words };
     });
     this.list.replaceChildren(...this.lines.map((l) => l.el));

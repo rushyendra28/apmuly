@@ -3,7 +3,6 @@ import { FontLoader } from '../vendor/addons/loaders/FontLoader.js';
 import { Stage } from './engine/stage.js';
 import { WordFactory } from './engine/words.js';
 import { Sparkles } from './engine/particles.js';
-import { StickerFactory } from './engine/stickers.js';
 import { Decks } from './engine/decks.js';
 import { initialBeat, detectBeat, decayPulse } from './core/beat.js';
 import { damp } from './core/easing.js';
@@ -16,6 +15,8 @@ import { PaperBrushTheme } from './themes/paper.js';
 import { PressTheme } from './themes/press.js';
 import { SignalTheme } from './themes/signal.js';
 import { ReliefTheme } from './themes/relief.js';
+import { GlyphTheme } from './themes/glyph.js';
+import { EFFECT_LABELS, isPreset, nextPreset } from './core/effects.js';
 import { isMode } from './core/modes.js';
 import { isAppearance, effectiveAppearance, otherAppearance, flipAmount } from './core/appearance.js';
 import { ModeButton } from './modeButton.js';
@@ -36,8 +37,7 @@ const PULSE_ATTACK = 30;
 const BAND_ATTACK = 30;
 const BAND_RELEASE = 6;
 const MAX_TRACKED = 8;
-const NO_INSIGHTS = new Map();
-const THEMES = { kinetic: KineticDepth, grunge: GrungeTheme, paper: PaperBrushTheme, press: PressTheme, signal: SignalTheme, relief: ReliefTheme };
+const THEMES = { kinetic: KineticDepth, grunge: GrungeTheme, paper: PaperBrushTheme, press: PressTheme, signal: SignalTheme, relief: ReliefTheme, glyph: GlyphTheme };
 const DEFAULT_THEME = 'kinetic';
 const isTheme = (name) => typeof name === 'string' && Object.prototype.hasOwnProperty.call(THEMES, name);
 
@@ -56,8 +56,8 @@ const post = (message) => {
 };
 
 /** Functions a host may call (Windows sends {fn, arg} web messages; macOS calls window.apmuly directly). */
-const HOST_CALLS = new Set(['setTheme', 'setMode', 'setOptions', 'setStatus', 'setLyrics', 'setInsights', 'setTrack', 'setArtwork',
-  'setPalette', 'setFrame', 'setAppearance', 'nextVariant']);
+const HOST_CALLS = new Set(['setTheme', 'setMode', 'setOptions', 'setStatus', 'setLyrics', 'setTrack', 'setArtwork',
+  'setPalette', 'setFrame', 'setAppearance', 'nextVariant', 'setEffects', 'setPointer', 'toggleAppearance', 'cycleEffects']);
 const VARIANT_KEY = 'apmuly.variant.';
 const APPEARANCE_KEY = 'apmuly.appearance';
 const FLIP_RATE = 7;
@@ -114,9 +114,6 @@ async function boot() {
   /** 'visualizer' draws lyrics in 3D; 'lyrics' shows the lyrics sheet; 'none' shows no lyrics, just the cover. */
   let mode = 'visualizer';
   let forwardKeys = false;
-  /** Emoji can be switched off by the viewer (the host's E key). */
-  let showEmoji = true;
-  const insightStore = new Map();
   /** Lyrics mode drawn by the page (the host may draw its own instead). */
   let sheetEnabled = false;
   /** Live singer pacing (the host can switch it off). */
@@ -167,9 +164,23 @@ async function boot() {
     }
     return pacers.get(trackID);
   };
+  const cycleEffects = () => {
+    stage.effects.setPreset(nextPreset(stage.effects.preset));
+    modeButton.announce(EFFECT_LABELS[stage.effects.preset]);
+  };
+  // The pointer (mouse) stirs themes that react to it. The Mac host can't deliver mouse events to the page,
+  // so it sends setPointer instead.
+  const pointerTo = (x, y, down = false) => theme?.pointer?.(x, y, down);
+  window.addEventListener('pointermove', (e) => pointerTo(e.clientX, e.clientY));
+  window.addEventListener('pointerdown', (e) => pointerTo(e.clientX, e.clientY, true));
+  document.addEventListener('pointerleave', () => pointerTo(null, null));
   window.addEventListener('keydown', (e) => {
     if (!e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'v' || e.key === 'V')) {
       cycleVariant();
+      return;
+    }
+    if (!e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'f' || e.key === 'F')) {
+      cycleEffects();
       return;
     }
     if (!e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'd' || e.key === 'D')) {
@@ -185,11 +196,8 @@ async function boot() {
     stage,
     fonts,
     sparkles,
-    stickers: new StickerFactory(),
-    /** Emoji per track; reads as empty while the viewer has emoji switched off. */
     /** Press, Signal and Relief draw their own light looks; the other themes are flipped by the stage. */
     get light() { return appearanceOf() === 'light'; },
-    get insights() { return showEmoji ? insightStore : NO_INSIGHTS; },
     tracks: new Map(),
     artwork: new Map(),
     palettes: new PaletteStore(MAX_TRACKED),
@@ -236,7 +244,6 @@ async function boot() {
       const options = parse(json);
       if (options && typeof options.forwardKeys === 'boolean') forwardKeys = options.forwardKeys;
       if (options && typeof options.sheet === 'boolean') sheetEnabled = options.sheet;
-      if (options && typeof options.emoji === 'boolean') showEmoji = options.emoji;
       if (options && typeof options.pacing === 'boolean') {
         livePacing = options.pacing;
         pacers.forEach((pacer) => { pacer.enabled = livePacing; });
@@ -258,6 +265,27 @@ async function boot() {
     nextVariant() {
       cycleVariant();
     },
+    /** The host picks an effects preset ("all" / "glass" / "off"). */
+    setEffects(name) {
+      if (isPreset(name)) stage.effects.setPreset(name);
+    },
+    /** The host's mouse: {"x": css px, "y": css px from the top, "down": bool}, or {"x": null} when it leaves. */
+    setPointer(json) {
+      const p = parse(json);
+      if (!p) return;
+      const x = Number.isFinite(p.x) ? p.x : null;
+      const y = Number.isFinite(p.y) ? p.y : null;
+      // The Mac web view can't take clicks itself, so a click is delivered to the button under it.
+      if (p.down === true && x !== null && y !== null) document.elementFromPoint(x, y)?.closest?.('button')?.click();
+      pointerTo(x, y, p.down === true);
+    },
+    /** Keys the Mac host forwards (its web view never takes keyboard focus). */
+    toggleAppearance() {
+      pickAppearance(otherAppearance(appearanceOf()));
+    },
+    cycleEffects() {
+      cycleEffects();
+    },
     setPalette(json) {
       const payload = parse(json);
       const palette = readPalette(payload);
@@ -269,12 +297,6 @@ async function boot() {
     setLyrics(json) {
       const doc = parse(json);
       if (doc?.trackID && Array.isArray(doc.lines)) decks.setLyrics(doc);
-    },
-    setInsights(json) {
-      const payload = parse(json);
-      if (!payload?.trackID || !Array.isArray(payload.lines)) return;
-      const lines = payload.lines.filter((l) => Number.isInteger(l.index) && Array.isArray(l.objects));
-      remember(insightStore, payload.trackID, new Map(lines.map((l) => [l.index, l])));
     },
     setTrack(json) {
       const t = parse(json);
@@ -347,7 +369,7 @@ async function boot() {
       shownPalette = palette;
     }
     theme?.update({ now: t, dt, pulse, beat, bands, level, mode, decks: frameDecks });
-    sheet.update(sheetEnabled && mode === 'lyrics', current ?? null, current ? engine.insights.get(current.trackID) ?? null : null, palette);
+    sheet.update(sheetEnabled && mode === 'lyrics', current ?? null, palette);
     const appearance = appearanceOf();
     const ownLook = THEMES[themeName]?.ownsAppearance;
     flip = damp(flip, ownLook ? 0 : flipAmount(appearance, themeName), FLIP_RATE, dt);
@@ -364,6 +386,11 @@ async function boot() {
     const songID = current?.trackID ?? null;
     if (songID && lastSongID && songID !== lastSongID && !THEMES[themeName]?.morphs) stage.startTransition(palette.highlight, appearance === 'light');
     if (songID) lastSongID = songID;
+    const size = stage.renderer.getDrawingBufferSize(new THREE.Vector2());
+    stage.effects.update({
+      dt, now: t, pulse, level, light: appearance === 'light', palette, size: { width: size.x, height: size.y },
+      panel: theme?.avoid?.panel ?? null, text: theme?.avoid?.text ?? null, gradientIgnoresText: theme?.constructor.gradientIgnoresText === true,
+    });
     stage.render(dt);
   }
   requestAnimationFrame(tick);

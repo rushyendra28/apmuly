@@ -10,7 +10,6 @@ public enum StageCommandKind
     RetryLyrics,
     TogglePacing,
     NextSource,
-    ToggleEmoji,
 }
 
 /// <param name="Theme">For <see cref="StageCommandKind.SelectTheme"/>.</param>
@@ -19,9 +18,8 @@ public sealed record StageCommand(StageCommandKind Kind, StageTheme? Theme = nul
 
 /// <summary>
 /// The Mac app's shortcuts, as the page forwards them (<c>e.key</c>, or <c>ctrl+&lt;key&gt;</c>):
-/// L cycles visualizer/lyrics/no lyrics, 1-6 pick a theme (kinetic/grunge/paper/press/signal/relief), T cycles themes, [ and ] nudge, 0 resets,
-/// R retries, P toggles live singer pacing, S cycles the followed player (Auto → Apple Music → Spotify),
-/// E toggles emoji.
+/// L cycles visualizer/lyrics/no lyrics, 1-7 pick a theme (kinetic/grunge/paper/press/signal/relief/glyph), T cycles themes, [ and ] nudge, 0 resets,
+/// R retries, P toggles live singer pacing, S cycles the followed player (Auto → Apple Music → Spotify).
 /// Ctrl+L / Ctrl+1/2/3 / Ctrl+T mirror the Mac's ⌘ menu shortcuts.
 /// </summary>
 public static class KeyCommands
@@ -37,6 +35,7 @@ public static class KeyCommands
         "4" or "ctrl+4" => new StageCommand(StageCommandKind.SelectTheme, StageTheme.Press),
         "5" or "ctrl+5" => new StageCommand(StageCommandKind.SelectTheme, StageTheme.Signal),
         "6" or "ctrl+6" => new StageCommand(StageCommandKind.SelectTheme, StageTheme.Relief),
+        "7" or "ctrl+7" => new StageCommand(StageCommandKind.SelectTheme, StageTheme.Glyph),
         "t" or "T" or "ctrl+t" => new StageCommand(StageCommandKind.NextTheme),
         "[" => new StageCommand(StageCommandKind.Nudge, Seconds: -NudgeStep),
         "]" => new StageCommand(StageCommandKind.Nudge, Seconds: NudgeStep),
@@ -44,7 +43,6 @@ public static class KeyCommands
         "r" or "R" => new StageCommand(StageCommandKind.RetryLyrics),
         "p" or "P" => new StageCommand(StageCommandKind.TogglePacing),
         "s" or "S" => new StageCommand(StageCommandKind.NextSource),
-        "e" or "E" => new StageCommand(StageCommandKind.ToggleEmoji),
         _ => null,
     };
 }

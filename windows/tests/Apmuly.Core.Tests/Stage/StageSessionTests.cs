@@ -23,7 +23,7 @@ public class StageSessionTests
             var calls = session.Receive("""{"type":"ready"}""");
             Assert.True(session.IsReady);
             Assert.Equal(["setOptions", "setTheme", "setMode"], calls.Select(c => c.Fn));
-            Assert.Equal("""{"forwardKeys":true,"sheet":true,"pacing":true,"emoji":true}""", calls[0].Arg);
+            Assert.Equal("""{"forwardKeys":true,"sheet":true,"pacing":true}""", calls[0].Arg);
             Assert.Equal(["kinetic", "visualizer"], calls.Skip(1).Select(c => c.Arg));
             session.PageLost();
             Assert.False(session.IsReady);
@@ -37,6 +37,7 @@ public class StageSessionTests
     [InlineData("4", "press")]
     [InlineData("5", "signal")]
     [InlineData("6", "relief")]
+    [InlineData("7", "glyph")]
     [InlineData("ctrl+3", "paper")]
     [InlineData("ctrl+1", "kinetic")]
     public void NumberKeysSelectThemes(string key, string theme)
@@ -62,6 +63,7 @@ public class StageSessionTests
             Assert.Equal("press", session.HandleKey("T").Single().Arg);
             Assert.Equal("signal", session.HandleKey("T").Single().Arg);
             Assert.Equal("relief", session.HandleKey("T").Single().Arg);
+            Assert.Equal("glyph", session.HandleKey("T").Single().Arg);
             Assert.Equal("kinetic", session.HandleKey("ctrl+t").Single().Arg);
             session.HandleKey("3");
             var toggled = session.Receive("""{"type":"key","message":"l"}""");
@@ -78,28 +80,12 @@ public class StageSessionTests
         {
             Assert.True(session.Settings.Pacing);
             var off = session.HandleKey("p").Single();
-            Assert.Equal(("setOptions", """{"forwardKeys":true,"sheet":true,"pacing":false,"emoji":true}"""), (off.Fn, off.Arg));
+            Assert.Equal(("setOptions", """{"forwardKeys":true,"sheet":true,"pacing":false}"""), (off.Fn, off.Arg));
             Assert.False(new SettingsStore(h.SettingsPath).Load().Pacing);
-            Assert.Equal("""{"forwardKeys":true,"sheet":true,"pacing":false,"emoji":true}""", session.Receive("""{"type":"ready"}""")[0].Arg);
+            Assert.Equal("""{"forwardKeys":true,"sheet":true,"pacing":false}""", session.Receive("""{"type":"ready"}""")[0].Arg);
             var on = session.HandleKey("P").Single();
-            Assert.Equal("""{"forwardKeys":true,"sheet":true,"pacing":true,"emoji":true}""", on.Arg);
+            Assert.Equal("""{"forwardKeys":true,"sheet":true,"pacing":true}""", on.Arg);
             Assert.True(new SettingsStore(h.SettingsPath).Load().Pacing);
-        }
-    }
-
-    [Fact]
-    public void ETogglesEmojiSendsOptionsAndPersists()
-    {
-        var (session, h) = Make();
-        using (h)
-        {
-            Assert.True(session.Settings.Emoji);
-            var off = session.HandleKey("e").Single();
-            Assert.Equal(("setOptions", """{"forwardKeys":true,"sheet":true,"pacing":true,"emoji":false}"""), (off.Fn, off.Arg));
-            Assert.False(new SettingsStore(h.SettingsPath).Load().Emoji);
-            Assert.Equal("""{"forwardKeys":true,"sheet":true,"pacing":true,"emoji":false}""", session.Receive("""{"type":"ready"}""")[0].Arg);
-            Assert.True(session.HandleKey("E").Single().Arg.EndsWith("\"emoji\":true}", StringComparison.Ordinal));
-            Assert.True(new SettingsStore(h.SettingsPath).Load().Emoji);
         }
     }
 
@@ -241,8 +227,6 @@ public class KeyCommandTests
     [InlineData("R", StageCommandKind.RetryLyrics)]
     [InlineData("p", StageCommandKind.TogglePacing)]
     [InlineData("P", StageCommandKind.TogglePacing)]
-    [InlineData("e", StageCommandKind.ToggleEmoji)]
-    [InlineData("E", StageCommandKind.ToggleEmoji)]
     public void MapsMacShortcuts(string key, StageCommandKind kind) => Assert.Equal(kind, KeyCommands.For(key)?.Kind);
 
     [Fact]
@@ -255,14 +239,15 @@ public class KeyCommandTests
     }
 
     [Fact]
-    public void ThemesCycleThroughAllSix()
+    public void ThemesCycleThroughAllSeven()
     {
         Assert.Equal(StageTheme.Grunge, StageTheme.Kinetic.Next());
         Assert.Equal(StageTheme.Paper, StageTheme.Grunge.Next());
         Assert.Equal(StageTheme.Press, StageTheme.Paper.Next());
         Assert.Equal(StageTheme.Signal, StageTheme.Press.Next());
         Assert.Equal(StageTheme.Relief, StageTheme.Signal.Next());
-        Assert.Equal(StageTheme.Kinetic, StageTheme.Relief.Next());
+        Assert.Equal(StageTheme.Glyph, StageTheme.Relief.Next());
+        Assert.Equal(StageTheme.Kinetic, StageTheme.Glyph.Next());
         Assert.Null(StageOptionNames.ParseTheme("litho"));
         Assert.Equal(StageTheme.Paper, StageOptionNames.ParseTheme("paper"));
         Assert.Null(StageOptionNames.ParseTheme("fisheye"));

@@ -26,6 +26,8 @@ export class CoverTheme {
   static labels = {};
   /** 'press' | 'signal' | 'relief': which layout and caption style the theme uses. */
   static layoutKind = 'press';
+  /** The finishing effects stay off the picture (it must stay exact); a theme that draws the cover as art may allow them. */
+  static avoidsPanel = true;
 
   constructor(engine) {
     this.engine = engine;
@@ -157,6 +159,7 @@ export class CoverTheme {
     const layout = coverLayout(this.constructor.layoutKind, res.x, res.y, this.field.aspect);
     const placed = blendLayout(layout, this.noneAmt);
     this.captionAnchor = captionAnchor(placed.panel, res.x, res.y, dpr);
+    this.avoid = { panel: this.constructor.avoidsPanel ? placed.panel : null, text: placed.text };
     this.lyrics.setAspect(placed.text.w / placed.text.h);
     const lines = doc?.lines ?? [];
     this.lyrics.update({

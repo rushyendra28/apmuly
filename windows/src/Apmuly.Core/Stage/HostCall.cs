@@ -32,7 +32,6 @@ public sealed record HostCall(
 
     public static HostCall SetLyrics(LyricsPayload lyrics) => Json("setLyrics", lyrics);
 
-    public static HostCall SetInsights(InsightsPayload insights) => Json("setInsights", insights);
 
     public static HostCall SetArtwork(ArtworkPayload artwork) => Json("setArtwork", artwork);
 

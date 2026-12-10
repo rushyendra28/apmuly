@@ -26,7 +26,7 @@ then copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and uncomme
 
 | Path | What |
 |---|---|
-| `Packages/ApmulyCore` | Pure Swift logic with tests: LRC parsing, LRCLIB client and cache, playback tracking (AutoMix-aware), lyric↔singer sync, emoji/emotion planning |
+| `Packages/ApmulyCore` | Pure Swift logic with tests: LRC parsing, LRCLIB client and cache, playback tracking (AutoMix-aware), lyric↔singer sync |
 | `App/Sources` | The macOS app: Music bridge, audio tap, on-device analysis, SwiftUI views, renderer bridge |
 | `App/Resources/Renderer` | The 3D stage (three.js in a web view): `js/core` is pure logic (tested), `js/engine` and `js/themes/kinetic.js` draw it |
 | `App/RendererTests` | Node tests for the renderer's pure logic |

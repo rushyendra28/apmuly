@@ -125,21 +125,6 @@ struct TimingStoreTests {
     }
 }
 
-@Suite("Emoji compatibility")
-struct EmojiCompatibilityTests {
-    @Test("Every emoji displays on macOS 12: Unicode 13 or earlier, no joined (ZWJ) sequences")
-    func compatible() {
-        for emoji in EmojiLexicon.allEmoji {
-            #expect(!emoji.unicodeScalars.contains("\u{200D}"), "\(emoji) is a ZWJ sequence")
-            for scalar in emoji.unicodeScalars {
-                let age = scalar.properties.age
-                #expect(age.map { $0.major < 13 || ($0.major == 13 && $0.minor == 0) } == true,
-                        "\(emoji) needs Unicode \(age.map { "\($0.major).\($0.minor)" } ?? "?")")
-            }
-        }
-    }
-}
-
 @Suite("Singing weights")
 struct SingingWeightTests {
     private func durations(_ text: String, _ start: Double = 0, _ end: Double = 10) -> [Double] {

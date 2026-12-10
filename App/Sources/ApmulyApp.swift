@@ -28,6 +28,11 @@ struct ApmulyApp: App {
                 Button("Next View (Visualizer / Lyrics / No Lyrics)") { renderer.select(renderer.mode.toggled) }
                     .keyboardShortcut("l", modifiers: .command)
             }
+            CommandMenu("Effects") {
+                Button("All Effects (Gradient, Glass, Chrome)") { renderer.setEffects("all") }
+                Button("Glass Only") { renderer.setEffects("glass") }
+                Button("No Effects") { renderer.setEffects("off") }
+            }
             CommandMenu("Screen Saver") {
                 Button("Install Apmuly Screen Saver…") { ScreenSaverInstaller.install() }
             }
@@ -48,7 +53,6 @@ struct ApmulyApp: App {
                     .keyboardShortcut("t", modifiers: .command)
                 Divider()
                 Button(renderer.livePacing ? "Turn Off Live Singer Pacing" : "Turn On Live Singer Pacing") { renderer.toggleLivePacing() }
-                Button(renderer.showEmoji ? "Hide Emoji" : "Show Emoji") { renderer.toggleEmoji() }
             }
         }
     }

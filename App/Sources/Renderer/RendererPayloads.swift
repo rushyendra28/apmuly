@@ -31,36 +31,6 @@ enum RendererPayload {
         }
     }
 
-    struct Insights: Encodable {
-        struct Object: Encodable {
-            let word: String
-            let emoji: String?
-            let wordIndex: Int?
-        }
-
-        struct Line: Encodable {
-            let index: Int
-            let emoji: String?
-            let burst: Bool
-            let objects: [Object]
-        }
-
-        let trackID: String
-        let lines: [Line]
-
-        init(trackID: String, insights: [Int: LineInsight]) {
-            self.trackID = trackID
-            lines = insights.keys.sorted().compactMap { index in
-                insights[index].map { insight in
-                    Line(index: index, emoji: insight.emoji, burst: insight.burst,
-                         objects: insight.objects.map {
-                             Object(word: $0.word, emoji: $0.emoji, wordIndex: $0.wordIndex)
-                         })
-                }
-            }
-        }
-    }
-
     /// The song's colours, from its album artwork.
     struct Palette: Encodable {
         let trackID: String
@@ -108,7 +78,7 @@ enum RendererPayload {
 
 /// How lyrics are presented.
 enum StageMode: String, CaseIterable, Identifiable {
-    /// 3D themed lyrics with emoji and pictures.
+    /// 3D themed lyrics and pictures.
     case visualizer
     /// A readable, scrolling lyrics sheet over the theme's (dimmed) 3D scene.
     case lyrics
@@ -149,6 +119,8 @@ enum StageTheme: String, CaseIterable, Identifiable {
     case signal
     /// The cover as terrain: topographic contour lines and/or a wireframe mesh.
     case relief
+    /// The cover and lyrics as an interactive ASCII field in the cover's colours.
+    case glyph
 
     var id: String { rawValue }
 
@@ -160,6 +132,7 @@ enum StageTheme: String, CaseIterable, Identifiable {
         case .press: "Press"
         case .signal: "Signal"
         case .relief: "Relief"
+        case .glyph: "Glyph"
         }
     }
 

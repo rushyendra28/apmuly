@@ -36,7 +36,7 @@ public class StageFeedTests
         h.Model.SetArtwork(track.Id, "data:image/jpeg;base64,AAAA", ThemePalette.Fallback);
 
         var calls = feed.Tick(h.Model, 0.2, null);
-        Assert.Equal(["setTrack", "setLyrics", "setPalette", "setInsights", "setArtwork", "setStatus", "setFrame"], Fns(calls));
+        Assert.Equal(["setTrack", "setLyrics", "setPalette", "setArtwork", "setStatus", "setFrame"], Fns(calls));
         Assert.Equal("synced", Arg(calls, "setTrack").GetProperty("lyrics").GetString());
         Assert.False(Arg(calls, "setTrack").TryGetProperty("source", out _)); // harness track has no source
         Assert.Equal("", Arg(calls, "setStatus").GetProperty("title").GetString());
@@ -53,7 +53,7 @@ public class StageFeedTests
         await h.SettleAsync();
         feed.Tick(h.Model, 0.1, null);
         feed.Reset();
-        Assert.Equal(["setTrack", "setLyrics", "setInsights", "setStatus", "setFrame"], Fns(feed.Tick(h.Model, 0.2, null)));
+        Assert.Equal(["setTrack", "setLyrics", "setStatus", "setFrame"], Fns(feed.Tick(h.Model, 0.2, null)));
     }
 
     [Fact]
@@ -75,23 +75,6 @@ public class StageFeedTests
         Assert.Equal("", gap.GetProperty("t").GetString());
         Assert.Equal(0, gap.GetProperty("w").GetArrayLength());
         Assert.True(lines[0].GetProperty("s").GetDouble() < lines[0].GetProperty("e").GetDouble());
-    }
-
-    [Fact]
-    public async Task InsightsPayloadMatchesTheRendererContract()
-    {
-        using var h = new ModelHarness(FakeProvider.Returning(Synced));
-        h.Play(ModelHarness.Track(), 10, 0);
-        await h.SettleAsync();
-        var insights = Arg(new StageFeed().Tick(h.Model, 0.1, null), "setInsights");
-        var lines = insights.GetProperty("lines");
-        var first = lines[0];
-        Assert.Equal(0, first.GetProperty("index").GetInt32());
-        Assert.False(first.GetProperty("burst").GetBoolean());
-        var moon = first.GetProperty("objects")[0];
-        Assert.Equal("moon", moon.GetProperty("word").GetString());
-        Assert.Equal(1, moon.GetProperty("wordIndex").GetInt32());
-        Assert.True(lines[1].GetProperty("burst").GetBoolean()); // "tears": sadness
     }
 
     [Fact]
@@ -137,6 +120,6 @@ public class StageFeedTests
         var theme = JsonDocument.Parse(HostCall.SetTheme(StageTheme.Paper).ToJson()).RootElement;
         Assert.Equal("paper", theme.GetProperty("arg").GetString());
         var options = HostCall.SetOptions(StageSession.OptionsFor(StageSettings.Default with { Pacing = false })).Arg;
-        Assert.Equal("""{"forwardKeys":true,"sheet":true,"pacing":false,"emoji":true}""", options);
+        Assert.Equal("""{"forwardKeys":true,"sheet":true,"pacing":false}""", options);
     }
 }

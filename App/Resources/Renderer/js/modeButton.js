@@ -51,9 +51,9 @@ export class ModeButton {
     this.idle = setTimeout(() => this.button.classList.remove('active'), IDLE_MS);
   }
 
-  /** Shows the new mode's name for a moment. */
+  /** Shows the new mode's name (or any short text) for a moment. */
   announce(mode) {
-    this.toast.textContent = MODE_LABELS[mode] ?? '';
+    this.toast.textContent = MODE_LABELS[mode] ?? (typeof mode === 'string' && !(mode in MODE_LABELS) ? mode : '');
     this.toast.classList.add('visible');
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => this.toast.classList.remove('visible'), TOAST_MS);

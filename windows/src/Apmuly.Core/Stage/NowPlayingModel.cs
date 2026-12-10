@@ -1,4 +1,3 @@
-using Apmuly.Core.Insights;
 using Apmuly.Core.Lyrics;
 using Apmuly.Core.Provider;
 using Apmuly.Core.Sync;
@@ -9,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Apmuly.Core.Stage;
 
 /// <summary>
-/// Follows playback across transitions and loads lyrics, insights and artwork per track — the Windows
+/// Follows playback across transitions and loads lyrics and artwork per track — the Windows
 /// port of the Mac app's NowPlayingModel, without singer listening / auto-sync. Thread-safe: samples
 /// and renders come from the UI thread, lyric loads finish on the thread pool.
 /// </summary>
@@ -37,8 +36,6 @@ public sealed partial class NowPlayingModel : IDisposable
     private readonly Dictionary<string, TrackInfo> _tracks = [];
     private readonly Dictionary<string, LyricsLoad> _lyrics = [];
     private readonly Dictionary<string, int> _lyricsVersions = [];
-    private readonly Dictionary<string, IReadOnlyDictionary<int, LineInsight>> _insights = [];
-    private readonly Dictionary<string, int> _insightVersions = [];
     private readonly Dictionary<string, ThemePalette> _palettes = [];
     private readonly Dictionary<string, string> _artworkUrls = [];
     private readonly Dictionary<string, int> _artworkAttempts = [];
@@ -167,8 +164,6 @@ public sealed partial class NowPlayingModel : IDisposable
     private TrackAssets AssetsUnlocked(string trackId) => new(
         _lyricsVersions.GetValueOrDefault(trackId),
         _palettes.GetValueOrDefault(trackId),
-        _insights.GetValueOrDefault(trackId),
-        _insightVersions.GetValueOrDefault(trackId),
         _artworkUrls.GetValueOrDefault(trackId));
 
     private DeckRender RenderDeck(DeckFrame deck) => new(
@@ -298,13 +293,10 @@ public sealed partial class NowPlayingModel : IDisposable
         {
             // Timing learned on earlier plays would put words on the singer's pace (none on Windows yet).
             var timed = WordRetimer.Retime(doc, learned.ToArray());
-            var insights = LexiconAnalyzer.Insights(doc);
             lock (_gate)
             {
                 _lyrics[trackId] = new LyricsLoad.Loaded(new LyricsResult.Found(timed));
                 _lyricsVersions[trackId] = _lyricsVersions.GetValueOrDefault(trackId) + 1;
-                _insights[trackId] = insights;
-                _insightVersions[trackId] = _insightVersions.GetValueOrDefault(trackId) + 1;
             }
             return;
         }
@@ -369,7 +361,6 @@ public sealed partial class NowPlayingModel : IDisposable
         }
         _tracks.Remove(trackId);
         _lyrics.Remove(trackId);
-        _insights.Remove(trackId);
         _palettes.Remove(trackId);
         _artworkUrls.Remove(trackId);
         _artworkAttempts.Remove(trackId);

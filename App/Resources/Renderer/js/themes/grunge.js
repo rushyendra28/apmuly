@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three.module.min.js';
-import { chooseComposition, composeLine, besideWord } from '../core/grungeLayout.js';
+import { chooseComposition, composeLine } from '../core/grungeLayout.js';
 import { retimedLine } from '../core/timeline.js';
 import { FALLBACK_PALETTE } from '../core/palette.js';
 import { clamp01, easeOutCubic, seeded } from '../core/easing.js';
@@ -20,16 +20,13 @@ const APPEAR_BLUR = 0.9;
 const EXIT = 0.5;
 const ECHO_DELAY = 0.09;
 const SMEAR_CHANCE = 0.28;
-const STAMP_SHARE = 0.7;
-/** Keep stamps clear of the corner captions (in margins). */
-const STAMP_INSET = 0.11;
 const BLOB_RATE = 1.6;
 const PAPER_DEPTH = 1;
 
 /**
  * Grunge — distressed poster typography. Each line becomes a new composition on creased paper:
  * black grotesk words spray on out of a grainy blur exactly as they're sung, over soft spray-paint
- * shapes in the album's colour; lines leave by dissolving into grain. Emoji are printed as ink stamps.
+ * shapes in the album's colour; lines leave by dissolving into grain.
  */
 export class GrungeTheme {
   constructor(engine) {
@@ -191,7 +188,6 @@ export class GrungeTheme {
     view0.line = line;
     view0.index = index;
     view0.mode = 'line';
-    this.#addStamps(view0, deck, index);
     return view0;
   }
 
@@ -208,7 +204,7 @@ export class GrungeTheme {
     const group = new THREE.Group();
     this.root.add(group);
     const entries = texts.map((t) => this.textures.word(t));
-    const v = { kind, texts, entries, group, born: now, exitStart: null, index, layoutFor: null, words: [], echoes: [], bars: [], stamps: [] };
+    const v = { kind, texts, entries, group, born: now, exitStart: null, index, layoutFor: null, words: [], echoes: [], bars: [] };
     v.words = entries.map((entry, i) => {
       const mesh = inkMesh(entry, this.shared, index * 31 + i * 7);
       const r = (k) => seeded(index * 97 + i * 13 + k);
@@ -253,7 +249,6 @@ export class GrungeTheme {
       v.group.add(mesh);
       return { mesh, width: bar.right - bar.left, left: bar.left };
     });
-    v.stamps.forEach((stamp) => this.#placeStamp(v, stamp, view));
   }
 
   #clearMeshes(list) {
@@ -262,43 +257,6 @@ export class GrungeTheme {
       mesh.geometry.dispose();
       mesh.material.dispose();
     });
-  }
-
-  // MARK: Emoji stamps
-
-  #addStamps(v, deck, index) {
-    const insight = this.engine.insights.get(deck.trackID)?.get(index) ?? null;
-    if (!insight) return;
-    const cues = [];
-    if (insight.emoji) cues.push({ emoji: insight.emoji, word: 0, mood: true });
-    (insight.objects ?? []).forEach((o) => {
-      if (o.emoji && Number.isInteger(o.wordIndex) && v.words[o.wordIndex]) cues.push({ emoji: o.emoji, word: o.wordIndex, mood: false });
-    });
-    v.stamps = cues.slice(0, 3).map((cue, i) => {
-      const mesh = inkMesh(this.textures.stamp(cue.emoji), this.shared, index * 17 + i * 5);
-      mesh.rotation.z = (seeded(index * 7 + i) - 0.5) * 0.4;
-      v.group.add(mesh);
-      return { ...cue, mesh };
-    });
-    const view = this.stage.viewSize(CAMERA_Z);
-    v.stamps.forEach((stamp) => this.#placeStamp(v, stamp, view));
-  }
-
-  /** Mood stamp above the first word; object stamps above the end of their word. */
-  #placeStamp(v, stamp, view) {
-    const size = v.layout.size * STAMP_SHARE;
-    const word = v.layout.words[stamp.word];
-    const half = (v.entries[stamp.word].ink * v.layout.size) / 2;
-    const inset = STAMP_INSET * Math.min(view.width, view.height);
-    const maxX = view.width / 2 - inset - size / 2;
-    const maxY = view.height / 2 - inset - size / 2;
-    // Mood: above the first word's start. Objects: beside their word, clear of the other rows.
-    const spot = stamp.mood
-      ? { x: word.x - half + size * 0.4, y: word.y + v.layout.size * 0.62 + size * 0.3 }
-      : besideWord(v.layout, v.entries.map((e) => e.ink), stamp.word, size, view);
-    const { x, y } = spot;
-    stamp.mesh.scale.setScalar(size);
-    stamp.mesh.position.set(Math.max(-maxX, Math.min(maxX, x)), Math.max(-maxY, Math.min(maxY, y)), 0.01);
   }
 
   // MARK: Animation
@@ -333,10 +291,6 @@ export class GrungeTheme {
       mesh.position.x = left + (width * barIn) / 2;
       mesh.material.opacity = 0.92 * opacity;
     });
-    v.stamps.forEach((stamp) => {
-      const since = position - words[stamp.word].s - (stamp.mood ? 0 : 0.05);
-      this.#ink(stamp.mesh, since, opacity * 0.9, 0);
-    });
   }
 
   #ink(mesh, since, opacity, extraBlur) {
@@ -364,7 +318,7 @@ export class GrungeTheme {
   /** Lines leave by dissolving into grain. */
   #exitView(v, now) {
     const k = clamp01((now - v.exitStart) / EXIT);
-    const all = [...v.words, ...v.echoes, ...v.stamps];
+    const all = [...v.words, ...v.echoes];
     all.forEach(({ mesh }) => {
       const u = mesh.material.uniforms;
       u.dissolve.value = k ** 0.7;
@@ -375,7 +329,7 @@ export class GrungeTheme {
   }
 
   #disposeView(v) {
-    this.#clearMeshes([...v.words, ...v.echoes, ...v.bars, ...v.stamps]);
+    this.#clearMeshes([...v.words, ...v.echoes, ...v.bars]);
     v.group.removeFromParent();
   }
 

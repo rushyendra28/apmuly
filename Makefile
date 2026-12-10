@@ -23,7 +23,7 @@ run: build ## Build and launch the app
 
 test: test-core test-renderer ## Run all tests
 
-test-core: ## Swift tests (lyrics, sync, matching, insights)
+test-core: ## Swift tests (lyrics, sync, matching)
 	cd Packages/ApmulyCore && swift test
 
 test-renderer: ## JavaScript tests for the 3D renderer logic (Node 22+)

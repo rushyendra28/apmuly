@@ -80,7 +80,7 @@ export function inkColor(hex) {
 }
 
 /**
- * A plane of ink (word, caption, mark or stamp); its size is in ems / world units as given.
+ * A plane of ink (word, caption or mark); its size is in ems / world units as given.
  * `shared` carries the `ink` and `time` uniforms so a whole theme can be recoloured at once.
  */
 export function inkMesh(entry, shared, seed, { grit = 0.18 } = {}) {
@@ -135,7 +135,7 @@ function textCanvas(text, font, px, padX, padY, measure) {
 }
 
 /**
- * Cached ink textures: words (with blur room), small captions, print marks and emoji stamps.
+ * Cached ink textures: words (with blur room), small captions, and print marks.
  * The cache keeps recently used entries (a hit refreshes it), so textures on screen aren't evicted.
  */
 export class InkTextures {
@@ -206,36 +206,6 @@ export class InkTextures {
         ctx.lineTo(48 + Math.cos(a) * 34, 48 + Math.sin(a) * 34);
       });
       ctx.stroke();
-      return { texture: canvasTexture(canvas), width: 1, height: 1 };
-    });
-  }
-
-  /** An emoji printed as a dithered ink stamp (1 unit square): halftone silhouette, solid dark features. */
-  stamp(emoji) {
-    return this.#get(`s:${emoji}`, () => {
-      const size = 128;
-      const canvas = document.createElement('canvas');
-      canvas.width = size;
-      canvas.height = size;
-      const ctx = canvas.getContext('2d');
-      ctx.font = `${size * 0.72}px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(emoji, size / 2, size / 2 + size * 0.04);
-      const image = ctx.getImageData(0, 0, size, size);
-      const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-      for (let i = 0; i < size * size; i++) {
-        const p = i * 4;
-        const lum = (0.2126 * image.data[p] + 0.7152 * image.data[p + 1] + 0.0722 * image.data[p + 2]) / 255;
-        const dark = Math.min(1, Math.max(0, (0.72 - lum) / 0.45));
-        const inkAmount = (image.data[p + 3] / 255) * (0.28 + 0.72 * dark * dark);
-        const threshold = (bayer[((i / size) & 3) * 4 + (i % size & 3)] + 0.5) / 16;
-        image.data[p] = 255;
-        image.data[p + 1] = 255;
-        image.data[p + 2] = 255;
-        image.data[p + 3] = inkAmount > threshold ? 255 : 0;
-      }
-      ctx.putImageData(image, 0, 0);
       return { texture: canvasTexture(canvas), width: 1, height: 1 };
     });
   }

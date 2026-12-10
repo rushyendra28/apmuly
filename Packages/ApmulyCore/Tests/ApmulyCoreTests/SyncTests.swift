@@ -132,18 +132,3 @@ struct SyncCalibratorTests {
         #expect(SyncCalibrator.estimate(matches(offset: 9, at: Array(stride(from: 10.0, to: 40, by: 3)))) == nil)
     }
 }
-
-@Suite("Line decoration")
-struct LineDecorationTests {
-    @Test("Emotion emoji first, then unique object emoji, capped")
-    func decoration() {
-        let insight = LineInsight(emoji: "😍", burst: false, objects: [
-            ObjectCue(word: "moon", emoji: "🌙", wordIndex: 0),
-            ObjectCue(word: "lighthouse", emoji: nil, wordIndex: 1),
-            ObjectCue(word: "star", emoji: "⭐", wordIndex: 2),
-            ObjectCue(word: "stars", emoji: "⭐", wordIndex: 3),
-        ])
-        #expect(LineDecoration.emoji(for: insight) == "😍 🌙 ⭐")
-        #expect(LineDecoration.emoji(for: nil) == "")
-    }
-}

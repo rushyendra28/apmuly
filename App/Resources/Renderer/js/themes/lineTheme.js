@@ -1,8 +1,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { gapState, retimedLine } from '../core/timeline.js';
 import { layoutRows } from '../core/layout.js';
-import { stickerCues } from '../core/stickers.js';
-import { clamp01, smoothstep, easeInCubic, easeOutCubic, easeOutBack, damp, seeded } from '../core/easing.js';
+import { clamp01, smoothstep, easeInCubic, easeOutCubic, damp } from '../core/easing.js';
 import { CAMERA_Z } from '../engine/stage.js';
 import { PaletteBlend } from '../engine/palette.js';
 
@@ -11,23 +10,15 @@ const MIN_GAP_VIEW = 2.5;
 const GAP_EXIT = 0.35;
 const APPEAR = 0.35;
 const DEFAULT_SMOOTHING = 10;
-const STICKER_POP = 0.45;
-const STICKER_EXIT = 0.35;
-const STICKER_MARGIN = 1.3;
-/** View width (world units) at which emoji are full size; a 16:10 window is about 21. */
-const STICKER_REFERENCE_WIDTH = 18;
-const CONFETTI_LIFE = 2.6;
-const CONFETTI_RISE = 5;
 
 /**
  * Base for all themes. Tracks the active lyric line per track (so during an AutoMix
  * blend the outgoing song keeps its own views), creates a view when a line starts,
- * keeps retired views alive while they animate out, and manages emoji/photo stickers.
+ * keeps retired views alive while they animate out.
  *
  * Subclasses set `static font` / `static textColor` / `static textStyle` and implement:
  * build(), updateScene(frame), createLine(deck, line, index, frame),
  * updateLine(view, deck, frame), exitLine(view, deck, frame) → still animating?
- * They may override stickerAnchor() / updateSticker() for custom sticker behaviour.
  */
 export class LineTheme {
   static font = 'bold';
@@ -37,8 +28,6 @@ export class LineTheme {
   static glowLimit = 0.55;
   /** Emissive at rest (keeps letter faces readable against dark scenes). */
   static baseGlow = 0;
-  /** Seconds before its cue a sticker starts animating, so its entrance can land on the word. */
-  static stickerLead = 0;
 
   constructor(engine) {
     this.engine = engine;
@@ -103,7 +92,6 @@ export class LineTheme {
           this.updateGap(track.view, deck, frame);
         } else {
           this.updateLine(track.view, deck, frame);
-          this.#updateStickers(track.view, deck, frame);
         }
       }
       this.#updateRetired(track, deck, frame);
@@ -133,11 +121,6 @@ export class LineTheme {
       item.exitFrom = item.object.position.clone();
       item.exitScale = item.object.scale.clone();
     });
-    track.view.stickers?.forEach((s) => {
-      s.exitScale = s.object.scale.x;
-      s.exitFrom = s.object.position.clone();
-      s.exitOpacity = s.material.opacity;
-    });
     this.onExitStart(track.view, frame);
     track.retired.push(track.view);
     track.view = null;
@@ -145,10 +128,9 @@ export class LineTheme {
 
   #updateRetired(track, deck, frame) {
     track.retired = track.retired.filter((view) => {
-      const stickersAlive = this.#exitStickers(view, deck, frame);
       const alive = view.kind === 'gap' ? this.exitGap(view, deck, frame) : this.exitLine(view, deck, frame);
-      if (!alive && !stickersAlive) this.disposeView(view);
-      return alive || stickersAlive;
+      if (!alive) this.disposeView(view);
+      return alive;
     });
   }
 
@@ -176,12 +158,11 @@ export class LineTheme {
     const group = new THREE.Group();
     holder.add(group);
     this.root.add(holder);
-    return { kind, line, index, holder, group, items: [], extras: [], stickers: new Map(), born: frame.now, exitStart: null };
+    return { kind, line, index, holder, group, items: [], extras: [], born: frame.now, exitStart: null };
   }
 
   disposeView(view) {
     view.items.forEach((item) => item.mesh?.dispose());
-    view.stickers.forEach((sticker) => sticker.dispose());
     view.extras.forEach((object) => {
       object.removeFromParent();
       object.traverse?.((o) => {
@@ -256,126 +237,6 @@ export class LineTheme {
     if (phase.since > 0.3) return;
     this.sparkles.burst(this.worldOf(item.object), '#ffffff', count, speed);
     this.engine.kick(kick);
-  }
-
-  // MARK: Stickers (emotion emoji + pictures of things mentioned)
-
-  #updateStickers(view, deck, frame) {
-    const insight = this.engine.insights.get(deck.trackID)?.get(view.index) ?? null;
-    const cues = stickerCues(insight, view.line);
-    const objectCues = cues.filter((c) => c.role === 'object');
-    cues.forEach((cue) => {
-      if (view.stickers.has(cue.key)) return;
-      const made = this.engine.stickers.make(cue);
-      if (!made) return;
-      made.object.visible = false;
-      const slot = cue.role === 'object' ? objectCues.indexOf(cue) : Number(cue.key.split(':')[1] ?? 0);
-      const sticker = {
-        ...made, cue, slot, count: Math.max(1, objectCues.length), born: null,
-        anchor: cue.role === 'confetti'
-          ? this.#confettiOrigin(view.index, slot)
-          : this.stickerAnchor(view, cue, slot, objectCues.length, made.kind),
-      };
-      view.group.add(made.object);
-      view.stickers.set(cue.key, sticker);
-    });
-    const lead = this.constructor.stickerLead;
-    view.stickers.forEach((sticker) => {
-      if (sticker.born === null && deck.position >= sticker.cue.appearAt - lead) sticker.born = frame.now;
-      if (sticker.born === null || sticker.expired) {
-        sticker.object.visible = false;
-        return;
-      }
-      sticker.object.visible = true;
-      if (sticker.cue.role === 'confetti') {
-        this.#updateConfetti(sticker, deck, frame);
-      } else {
-        this.updateSticker(sticker, view, deck, frame);
-        this.#applyLifetime(sticker, frame.now, lead);
-      }
-    });
-  }
-
-  /** Short-lived stickers (the mood emoji) shrink away after their lifetime instead of lingering. */
-  #applyLifetime(sticker, now, lead) {
-    const lifetime = sticker.cue.lifetime;
-    if (!lifetime) return;
-    const end = lead + lifetime;
-    const k = smoothstep(end - STICKER_EXIT, end, now - sticker.born);
-    sticker.material.opacity *= 1 - k;
-    sticker.object.scale.multiplyScalar(Math.max(0.001, 1 - k));
-    if (k >= 1) sticker.expired = true;
-  }
-
-  /** Mood-change shower: emoji rise from the screen edges, spin gently and fade. */
-  #confettiOrigin(lineIndex, slot) {
-    const { width, height } = this.stage.viewSize(CAMERA_Z);
-    const r = (k) => seeded(lineIndex * 53 + slot * 11 + k);
-    const side = (slot + lineIndex) % 2 === 0 ? -1 : 1;
-    return new THREE.Vector3(side * (width / 2 - 1.2 - r(1) * 2.5), -height / 2 + 1 + r(2) * 2, 1);
-  }
-
-  #updateConfetti(sticker, deck, { now }) {
-    const age = now - sticker.born;
-    const k = clamp01(age / CONFETTI_LIFE);
-    sticker.object.position.copy(sticker.anchor);
-    sticker.object.position.y += easeOutCubic(k) * CONFETTI_RISE;
-    sticker.object.position.x += Math.sin(age * 3 + sticker.slot) * 0.3;
-    sticker.object.rotation.z = Math.sin(age * 2 + sticker.slot) * 0.5;
-    sticker.object.scale.setScalar(Math.max(0.001, 0.7 * easeOutBack(clamp01(age / 0.35), 2)) * this.stickerScale());
-    sticker.material.opacity = (1 - smoothstep(0.6, 1, k)) * deck.opacity;
-    if (k >= 1) sticker.object.visible = false;
-  }
-
-  /** Emoji shrink in narrow windows so they never crowd the words. */
-  stickerScale() {
-    return Math.min(1, Math.max(0.55, this.stage.viewSize(CAMERA_Z).width / STICKER_REFERENCE_WIDTH));
-  }
-
-  /** Default placement: around the text block, kept on screen. */
-  stickerAnchor(view, cue, slot) {
-    const halfW = Math.max(1.5, ...view.items.map((it) => Math.abs(it.home.x) + it.width / 2));
-    const halfH = Math.max(0.6, ...view.items.map((it) => Math.abs(it.home.y) + it.size * 0.5));
-    const maxX = this.stage.viewSize(CAMERA_Z).width / 2 - STICKER_MARGIN;
-    const spots = cue.role === 'emotion'
-      ? [[halfW * 0.55, halfH + 1.3]]
-      : [
-        [-halfW - 1.5, 0.4], [halfW + 1.5, -0.4], [-halfW * 0.45, -halfH - 1.5], [halfW * 0.45, -halfH - 1.5],
-        [-halfW * 0.6, halfH + 1.4], [-halfW - 1.6, -1.8], [halfW + 1.6, 1.6], [0, -halfH - 2.8],
-      ];
-    const [x, y] = spots[slot % spots.length];
-    // Not enough room beside the text: tuck above/below instead.
-    const fitted = Math.abs(x) > maxX ? [Math.sign(x) * Math.min(maxX, halfW * 0.6), y + (y >= 0 ? halfH + 1.2 : -halfH - 1.2)] : [x, y];
-    return new THREE.Vector3(fitted[0], fitted[1], 0.6);
-  }
-
-  /** Default motion: springy pop-in, gentle bob and sway. */
-  updateSticker(sticker, view, deck, { now }) {
-    const age = now - sticker.born;
-    const pop = Math.max(0.001, easeOutBack(clamp01(age / STICKER_POP), 2.2));
-    const settle = 1 - clamp01(age / STICKER_POP);
-    sticker.object.position.copy(sticker.anchor);
-    sticker.object.position.y += Math.sin(now * 1.6 + sticker.slot * 1.3) * 0.12;
-    sticker.object.rotation.z = Math.sin(now * 1.1 + sticker.slot * 2) * 0.1 + settle * 0.6 * (sticker.slot % 2 ? 1 : -1);
-    sticker.object.scale.setScalar(pop * this.stickerScale());
-    sticker.material.opacity = clamp01(age / 0.2) * deck.opacity;
-  }
-
-  /** @returns {boolean} whether any sticker is still animating out. */
-  #exitStickers(view, deck, { now }) {
-    if (!view.stickers?.size) return false;
-    const k = clamp01((now - view.exitStart) / STICKER_EXIT);
-    view.stickers.forEach((sticker) => {
-      if (sticker.born === null || sticker.expired) return;
-      this.exitSticker(sticker, deck, k);
-    });
-    return k < 1;
-  }
-
-  /** Default sticker exit: shrink and fade with the line. `k` runs 0→1. */
-  exitSticker(sticker, deck, k) {
-    sticker.object.scale.setScalar(Math.max(0.001, (sticker.exitScale ?? 1) * (1 - easeInCubic(k))));
-    sticker.material.opacity = (1 - k) * deck.opacity;
   }
 
   // MARK: Default instrumental-break view: three dots that fill up until the next line.

@@ -8,13 +8,12 @@ namespace Apmuly.Core.Stage;
 
 /// <summary>
 /// Decides what to send to the page each frame — a port of the Mac RendererBridge: per-track assets
-/// (track, lyrics, palette, insights, artwork) once each and again when they change, the status
+/// (track, lyrics, palette, artwork) once each and again when they change, the status
 /// line when it changes, then the frame. Not thread-safe; call from the UI thread.
 /// </summary>
 public sealed class StageFeed
 {
     private readonly Dictionary<string, int> _sentLyricsVersions = [];
-    private readonly Dictionary<string, int> _sentInsightVersions = [];
     private readonly Dictionary<string, string> _sentTrackStates = [];
     private readonly Dictionary<string, ThemePalette> _sentPalettes = [];
     private readonly HashSet<string> _sentArtwork = [];
@@ -24,7 +23,6 @@ public sealed class StageFeed
     public void Reset()
     {
         _sentLyricsVersions.Clear();
-        _sentInsightVersions.Clear();
         _sentTrackStates.Clear();
         _sentPalettes.Clear();
         _sentArtwork.Clear();
@@ -82,12 +80,6 @@ public sealed class StageFeed
         {
             _sentPalettes[id] = palette;
             calls.Add(HostCall.SetPalette(new PalettePayload(id, palette.Lyric, palette.Highlight, palette.Secondary)));
-        }
-        if (assets.Insights is { } insights && assets.InsightVersion > 0
-            && _sentInsightVersions.GetValueOrDefault(id) != assets.InsightVersion)
-        {
-            _sentInsightVersions[id] = assets.InsightVersion;
-            calls.Add(HostCall.SetInsights(InsightsPayload.From(id, insights)));
         }
         if (assets.ArtworkUrl is { } url && _sentArtwork.Add(id))
         {

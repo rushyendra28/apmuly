@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Cross-platform core: lyrics, matching, sync, insights, palettes, renderer payloads.
+  <!-- Cross-platform core: lyrics, matching, sync, palettes, renderer payloads.
        No Windows APIs here, so it builds and is tested on any OS. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>

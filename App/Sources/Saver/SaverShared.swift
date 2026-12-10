@@ -68,7 +68,6 @@ struct SaverState: Codable, Equatable {
     var appearance: String?
     /// The style chosen per theme (Press: riso / dither / both, …).
     var variants: [String: String]
-    var emoji: Bool
     var trackID: String?
     var position: Double
     var isRunning: Bool
@@ -76,7 +75,7 @@ struct SaverState: Codable, Equatable {
     var writtenAt: Double
 }
 
-/// The renderer calls that describe the current song (setTrack, setPalette, setArtwork, setLyrics, setInsights),
+/// The renderer calls that describe the current song (setTrack, setPalette, setArtwork, setLyrics),
 /// each with its JSON argument, ready to replay into the page.
 struct SaverTrack: Codable, Equatable {
     var trackID: String

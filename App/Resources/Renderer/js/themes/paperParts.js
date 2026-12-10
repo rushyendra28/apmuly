@@ -2,7 +2,7 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { NOISE, canvasTexture } from '../engine/ink.js';
 
 // Building blocks for the Paper Brush theme: scene backgrounds (lined paper, painted colour, night sky)
-// with a brush-edged wipe between them, self-drawing brush strokes, die-cut emoji stickers and torn
+// with a brush-edged wipe between them, self-drawing brush strokes and torn
 // paper labels. Shaders work in sRGB and convert to linear at the end.
 
 export const SCENE = { paper: 0, paint: 1, night: 2 };
@@ -169,46 +169,6 @@ export function brushStroke(points, width, color, seed) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
   return { mesh, length: total };
-}
-
-/** An emoji as a die-cut sticker: white border and a soft shadow (texture, square). */
-export function stickerTexture(emoji) {
-  const size = 224;
-  const glyphPx = 128;
-  const glyph = document.createElement('canvas');
-  glyph.width = size;
-  glyph.height = size;
-  const g = glyph.getContext('2d');
-  g.font = `${glyphPx}px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText(emoji, size / 2, size / 2 + glyphPx * 0.06);
-
-  const outline = document.createElement('canvas');
-  outline.width = size;
-  outline.height = size;
-  const o = outline.getContext('2d');
-  const border = 11;
-  for (let k = 0; k < 24; k++) {
-    const a = (k / 24) * Math.PI * 2;
-    o.drawImage(glyph, Math.cos(a) * border, Math.sin(a) * border);
-  }
-  o.drawImage(glyph, 0, 0);
-  o.globalCompositeOperation = 'source-in';
-  o.fillStyle = '#fffdf7';
-  o.fillRect(0, 0, size, size);
-
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.shadowColor = 'rgba(30, 20, 10, 0.28)';
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 5;
-  ctx.drawImage(outline, 0, 0);
-  ctx.shadowColor = 'transparent';
-  ctx.drawImage(glyph, 0, 0);
-  return canvasTexture(canvas);
 }
 
 /** A torn scrap of paper (label behind a word), `aspect` = width / height. */

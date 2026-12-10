@@ -1,4 +1,3 @@
-using Apmuly.Core.Insights;
 using Apmuly.Core.Provider;
 using Apmuly.Core.Visuals;
 
@@ -38,6 +37,4 @@ public sealed record StageSnapshot(DeckSnapshot? Current, DeckSnapshot? Outgoing
 public sealed record TrackAssets(
     int LyricsVersion,
     ThemePalette? Palette,
-    IReadOnlyDictionary<int, LineInsight>? Insights,
-    int InsightVersion,
     string? ArtworkUrl);

@@ -42,13 +42,8 @@ final class NowPlayingModel: ObservableObject {
     private(set) var artworkURLs: [String: String] = [:]
     /// Each track's colours from its artwork (themes use a neutral palette until/unless one arrives).
     @Published private(set) var palettes: [String: ThemePalette] = [:]
-    /// Emotion emoji and object emoji per line, per track (grows as analysis progresses).
-    private(set) var insights: [String: [Int: LineInsight]] = [:]
-    /// Bumped whenever a track's insights change, so the renderer knows to resend.
-    private(set) var insightVersions: [String: Int] = [:]
     /// Bumped whenever a track's lyric timing changes (learned singer pace), so the renderer resends.
     private(set) var lyricsVersions: [String: Int] = [:]
-    private let analyzer = LyricAnalyzer()
     private static let artworkMaxPixel = 1024
 
     // Sync: auto-alignment to the singer, learned word timing, output-device latency.
@@ -330,7 +325,6 @@ final class NowPlayingModel: ObservableObject {
                 // Timing learned on earlier plays puts words on the singer's pace from the first line.
                 learned[track.id] = await timingStore.load(track.id)
                 applyLearnedTiming(track.id)
-                if insights[track.id] == nil { analyzeInsights(track.id, doc) }
             } catch {
                 Self.logger.error("Lyrics failed for \(track.id, privacy: .public): \(String(describing: error), privacy: .public)")
                 lyrics[track.id] = .failed(error)
@@ -368,21 +362,6 @@ final class NowPlayingModel: ObservableObject {
             }
             artworkURLs[trackID] = url
             palettes[trackID] = palette
-        }
-    }
-
-    // MARK: - Insights (emotion emoji + emoji for things mentioned)
-
-    private func analyzeInsights(_ trackID: String, _ doc: LyricsDocument) {
-        insights[trackID] = [:]
-        Task {
-            var readings: [Int: LineReading] = [:]
-            for await chunk in analyzer.readings(for: doc) {
-                readings.merge(chunk) { _, new in new }
-                let planned = InsightPlanner.plan(lines: doc.lines, readings: readings)
-                insights[trackID] = planned
-                insightVersions[trackID, default: 0] += 1
-            }
         }
     }
 

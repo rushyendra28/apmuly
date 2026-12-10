@@ -138,20 +138,20 @@ final class ApmulySaverView: ScreenSaverView, WKNavigationDelegate {
     /// Theme, view, look and options (only when they change).
     private func applyLook() {
         guard let state else { return }
-        let key = [state.theme, state.mode, state.appearance ?? "-", String(state.emoji)].joined(separator: "|")
+        let key = [state.theme, state.mode, state.appearance ?? "-"].joined(separator: "|")
         guard key != appliedLook else { return }
         appliedLook = key
-        call("setOptions", #"{"sheet":true,"pacing":false,"emoji":\#(state.emoji)}"#)
+        call("setOptions", #"{"sheet":true,"pacing":false}"#)
         call("setTheme", state.theme)
         call("setMode", state.mode)
         if let appearance = state.appearance { call("setAppearance", appearance) }
     }
 
-    /// Replays the song's setTrack / setPalette / setArtwork / setLyrics / setInsights.
+    /// Replays the song's setTrack / setPalette / setArtwork / setLyrics.
     private func applyTrack() {
         guard let track, track != appliedTrack else { return }
         appliedTrack = track
-        for function in ["setTrack", "setPalette", "setArtwork", "setLyrics", "setInsights"] {
+        for function in ["setTrack", "setPalette", "setArtwork", "setLyrics"] {
             if let json = track.calls[function] { call(function, json) }
         }
     }

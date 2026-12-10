@@ -1,4 +1,4 @@
-// Where the cover and the lyrics go in the Press, Signal and Relief themes. Lyrics never sit on the
+// Where the cover and the lyrics go in the Press, Signal, Relief and Glyph themes. Lyrics never sit on the
 // picture: each theme has its own region for them, and "No lyrics" slides the cover to the middle
 // with room beneath it for the song's name. Rectangles are in pixels, origin at the lower left.
 
@@ -17,6 +17,12 @@ const BOXES = {
     any: { panel: [0.1, 0.28, 0.9, 0.95], text: [0.1, 0.05, 0.9, 0.24] },
     none: { panel: [0.1, 0.24, 0.9, 0.93] },
   },
+  // Glyph: the whole window is characters; the cover is drawn as ASCII in the panel and the lyrics are
+  // built from letters in the strip below it.
+  glyph: {
+    any: { panel: [0.2, 0.3, 0.8, 0.96], text: [0.06, 0.04, 0.94, 0.28] },
+    none: { panel: [0.1, 0.24, 0.9, 0.93] },
+  },
 };
 export const LAYOUT_KINDS = Object.keys(BOXES);
 /** Windows at least this wide (width / height) put Press's lyrics beside the print. */
@@ -33,7 +39,7 @@ export function fit(box, aspect) {
 }
 
 /**
- * @param {'press'|'signal'|'relief'} kind
+ * @param {'press'|'signal'|'relief'|'glyph'} kind
  * @returns {{lyrics: {panel: object, text: object}, none: {panel: object, text: object}}}
  */
 export function coverLayout(kind, W, H, aspect) {

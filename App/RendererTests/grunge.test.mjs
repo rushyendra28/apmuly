@@ -64,18 +64,3 @@ test('redacted rows get a bar each; banner runs edge to edge along the bottom; s
   assert.ok(stack.repeats >= 2 && stack.repeats <= 4);
   assert.equal(stack.copies.length, stack.repeats);
 });
-
-test('besideWord keeps emoji off the other rows', async () => {
-  const { besideWord } = await import('../Resources/Renderer/js/core/grungeLayout.js');
-  const view = { width: 21, height: 13 };
-  const layout = composeLine(widths, view, 'left');
-  const sticker = layout.size * 0.7;
-  widths.forEach((_, i) => {
-    const spot = besideWord(layout, widths, i, sticker);
-    const row = layout.words[i].row;
-    if (row > 0) {
-      const rowAbove = layout.words.find((w) => w.row === row - 1);
-      assert.ok(spot.y < rowAbove.y - layout.size * 0.3, `word ${i} emoji stays below the row above`);
-    }
-  });
-});

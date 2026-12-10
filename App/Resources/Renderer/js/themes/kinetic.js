@@ -20,9 +20,6 @@ const SUNG_DEPTH = -0.3;
 /** Words that have landed but aren't sung yet wait dimmed, so the sung word stands out. */
 const WAITING_OPACITY = 0.5;
 const SUNG_OPACITY = 0.85;
-const STICKER_FLIGHT = 0.5;
-const STICKER_DEPTH = 0.6;
-const STICKER_REACH = 1.5;
 const DOLLY = 1.1;
 const FOV = 45;
 const FOV_PUNCH = 1.6;
@@ -59,8 +56,7 @@ const TITLE_Z = 2;
 
 /**
  * Kinetic Depth — chrome words, tinted with the album artwork's colours, fly out of warp-speed light streaks and land with a springy bounce
- * exactly as they're sung; the sung word pushes toward you; emoji fly in to land
- * on their words; finished lines rocket past the camera. Songs without lyrics become an audio
+ * exactly as they're sung; the sung word pushes toward you; finished lines rocket past the camera. Songs without lyrics become an audio
  * visualizer: a chrome spectrum ring, a pulsing core and a rushing tunnel, titled in chrome.
  */
 export class KineticDepth extends LineTheme {
@@ -70,7 +66,6 @@ export class KineticDepth extends LineTheme {
   static textStyle = { metalness: 0.3, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.05 };
   static glowLimit = 0.8;
   static baseGlow = 0.3;
-  static stickerLead = STICKER_FLIGHT;
 
   build() {
     // The same printed frame as the other themes (song, artist, timer, marks), in light ink.
@@ -431,58 +426,5 @@ export class KineticDepth extends LineTheme {
       item.mesh.setOpacity((1 - smoothstep(0.02, 0.32, k)) * deck.opacity);
     });
     return age < EXIT + view.items.length * STAGGER + 0.05;
-  }
-
-  // MARK: Emoji fly in from deep space and land on their word
-
-  /** Above words on the top row, below words on the bottom row, beside words on middle rows. */
-  stickerAnchor(view, cue, slot, count) {
-    const maxX = this.stage.viewSize(CAMERA_Z).width / 2 - 1.3;
-    const clampX = (x) => Math.max(-maxX, Math.min(maxX, x));
-    if (cue.role === 'emotion' && view.items[0]) {
-      const first = view.items[0];
-      return new THREE.Vector3(clampX(first.home.x - first.width / 2 - 0.9), first.home.y + 1.0, STICKER_DEPTH);
-    }
-    const item = Number.isInteger(cue.wordIndex) ? view.items[cue.wordIndex] : null;
-    if (!item) return super.stickerAnchor(view, cue, slot, count);
-
-    const rows = view.items.map((it) => it.home.y);
-    const top = Math.max(...rows);
-    const bottom = Math.min(...rows);
-    const singleRow = top - bottom < 0.1;
-    if (singleRow || item.home.y >= top - 0.05 || item.home.y <= bottom + 0.05) {
-      const above = singleRow ? slot % 2 === 0 : item.home.y >= top - 0.05;
-      return new THREE.Vector3(clampX(item.home.x), item.home.y + (above ? STICKER_REACH : -STICKER_REACH), STICKER_DEPTH);
-    }
-    const side = item.home.x >= 0 ? 1 : -1;
-    return new THREE.Vector3(clampX(item.home.x + side * (item.width / 2 + 1.1)), item.home.y, STICKER_DEPTH);
-  }
-
-  updateSticker(sticker, view, deck, { now }) {
-    const age = now - sticker.born;
-    const t = clamp01(age / STICKER_FLIGHT);
-    const e = easeOutCubic(t);
-    if (!sticker.start) {
-      const r = (k) => seeded(view.index * 41 + sticker.slot * 7 + k);
-      sticker.start = sticker.anchor.clone().add(new THREE.Vector3((r(1) - 0.5) * 8, (r(2) - 0.5) * 5, -55));
-      sticker.spin = r(3) > 0.5 ? 1 : -1;
-    }
-    const land = clamp01((age - STICKER_FLIGHT) / 0.4);
-    sticker.object.position.set(
-      lerp(sticker.start.x, sticker.anchor.x, e),
-      lerp(sticker.start.y, sticker.anchor.y, e) + Math.sin(now * 1.6 + sticker.slot * 1.3) * 0.1 * land,
-      lerp(sticker.start.z, sticker.anchor.z, easeOutBack(t, 2)),
-    );
-    sticker.object.rotation.set(0, (1 - e) * Math.PI * 1.2 * sticker.spin, Math.sin(now * 1.1 + sticker.slot * 2) * 0.08 * land);
-    const squash = Math.sin(land * Math.PI) * (1 - land) * 0.25;
-    sticker.object.scale.set(1 + squash, 1 - squash * 0.6, 1).multiplyScalar(this.stickerScale());
-    sticker.material.opacity = clamp01(t * 2.5) * deck.opacity;
-  }
-
-  /** Emoji leave with their line: straight past the camera. */
-  exitSticker(sticker, deck, k) {
-    const e = easeInCubic(k);
-    sticker.object.position.z = sticker.exitFrom.z + k * 9 + e * 30;
-    sticker.material.opacity = (sticker.exitOpacity ?? 1) * (1 - smoothstep(0.05, 0.6, k)) * deck.opacity;
   }
 }

@@ -14,7 +14,7 @@ public class NowPlayingModelTests
     private static LyricsCandidate Synced => new("Glimmer Falcon", "Velvet Harbor", 200, false, null, Lrc);
 
     [Fact]
-    public async Task NewTrackLoadsLyricsInsightsAndVersions()
+    public async Task NewTrackLoadsLyricsAndVersions()
     {
         using var release = new ManualResetEventSlim();
         using var h = new ModelHarness(FakeProvider.Gated(Synced, release));
@@ -29,8 +29,6 @@ public class NowPlayingModelTests
         Assert.Equal(LyricsTiming.LineSynced, found.Document.Timing);
         var assets = h.Model.Assets(track.Id);
         Assert.Equal(1, assets.LyricsVersion);
-        Assert.Equal(1, assets.InsightVersion);
-        Assert.NotNull(assets.Insights);
         Assert.Equal(11, deck.LyricsPosition, 6);
     }
 
@@ -108,7 +106,7 @@ public class NowPlayingModelTests
     }
 
     [Fact]
-    public async Task UnsyncedAndMissingLyricsAreLoadedWithoutInsights()
+    public async Task UnsyncedAndMissingLyricsAreLoaded()
     {
         using var h = new ModelHarness(FakeProvider.Returning(new LyricsCandidate("T", "A", 200, false, "plain words", null)));
         var track = ModelHarness.Track();
@@ -116,7 +114,6 @@ public class NowPlayingModelTests
         await h.SettleAsync();
         var result = Assert.IsType<LyricsLoad.Loaded>(h.Model.Render(0).Current!.Lyrics).Result;
         Assert.Equal(LyricsTiming.Unsynced, Assert.IsType<LyricsResult.Found>(result).Document.Timing);
-        Assert.Equal(0, h.Model.Assets(track.Id).InsightVersion);
     }
 
     [Fact]

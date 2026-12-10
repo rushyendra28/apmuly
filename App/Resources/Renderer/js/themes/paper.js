@@ -1,5 +1,5 @@
 import * as THREE from '../../vendor/three.module.min.js';
-import { composeLine, besideWord } from '../core/grungeLayout.js';
+import { composeLine } from '../core/grungeLayout.js';
 import { doodle, chooseDoodle, rng } from '../core/doodles.js';
 import { retimedLine } from '../core/timeline.js';
 import { FALLBACK_PALETTE } from '../core/palette.js';
@@ -7,7 +7,7 @@ import { clamp01, easeOutBack, easeOutCubic, seeded } from '../core/easing.js';
 import { CAMERA_Z } from '../engine/stage.js';
 import { inkMesh, inkColor, InkTextures, loadDisplayFont } from '../engine/ink.js';
 import { FrameChrome } from '../engine/frameChrome.js';
-import { backdropMaterial, setSceneColor, brushStroke, stickerTexture, labelTexture, SCENE } from './paperParts.js';
+import { backdropMaterial, setSceneColor, brushStroke, labelTexture, SCENE } from './paperParts.js';
 
 const BRUSH_FONT = '800 {px}px "Avenir Next", Avenir, "Segoe UI", "Trebuchet MS", "Helvetica Neue", Arial, sans-serif';
 const CREAM = '#efe5cf';
@@ -21,14 +21,13 @@ const POP = 0.22;
 const WIPE = 0.5;
 const EXIT = 0.32;
 const DOODLE_DRAW = 0.45;
-const STICKER_SHARE = 0.85;
 const TITLE_SCENE_SECONDS = 8;
 const SCENE_RHYTHM = [SCENE.paper, SCENE.paint, SCENE.paper, SCENE.paint, SCENE.night, SCENE.paper, SCENE.paint, SCENE.paint];
 
 /**
  * Paper Brush — hand-made kinetic type. Bold friendly words pop onto notebook paper, painted colour or a
  * starry night exactly as they're sung, while brush doodles draw themselves around them (circles,
- * underlines, arrows, sparkles), with emoji as die-cut stickers and torn paper labels.
+ * underlines, arrows, sparkles), with torn paper labels.
  */
 export class PaperBrushTheme {
   constructor(engine) {
@@ -42,7 +41,6 @@ export class PaperBrushTheme {
     this.exiting = [];
     this.trackID = undefined;
     this.fontReady = false;
-    this.stickers = new Map();
     this.scene = { kind: SCENE.paper, color: new THREE.Color(CREAM) };
     this.wipeStart = -Infinity;
   }
@@ -73,8 +71,6 @@ export class PaperBrushTheme {
     this.view = null;
     this.exiting = [];
     this.chrome?.dispose();
-    this.stickers.forEach((texture) => texture.dispose());
-    this.stickers.clear();
     this.textures.dispose();
     this.root.removeFromParent();
     this.root.traverse((o) => {
@@ -208,18 +204,10 @@ export class PaperBrushTheme {
     v.index = index;
     this.#showScene(this.#sceneFor(index), now, index);
 
-    const insight = this.engine.insights.get(deck.trackID)?.get(index) ?? null;
-    const objectWord = (insight?.objects ?? []).find((o) => o.emoji && Number.isInteger(o.wordIndex) && o.wordIndex < count)?.wordIndex;
     const longest = line.w.reduce((best, w, i) => (w.t.length > line.w[best].t.length ? i : best), 0);
-    v.focus = objectWord ?? longest;
+    v.focus = longest;
     v.doodleKind = chooseDoodle(index, count);
     v.withLabel = kind !== 'banner' && seeded(index * 23 + 9) < 0.28 && !['box', 'circle', 'scribble'].includes(v.doodleKind);
-    v.stickerCues = [];
-    if (insight?.emoji) v.stickerCues.push({ emoji: insight.emoji, word: 0, mood: true });
-    (insight?.objects ?? []).forEach((o) => {
-      if (o.emoji && Number.isInteger(o.wordIndex) && o.wordIndex < count) v.stickerCues.push({ emoji: o.emoji, word: o.wordIndex, mood: false });
-    });
-    v.stickerCues = v.stickerCues.slice(0, 3);
     this.#decorate(v, view);
     return v;
   }
@@ -232,7 +220,6 @@ export class PaperBrushTheme {
     v.focus = 0;
     v.doodleKind = 'swirl';
     v.withLabel = false;
-    v.stickerCues = [];
     v.sceneClock = now;
     this.#decorate(v, view);
     return v;
@@ -242,7 +229,7 @@ export class PaperBrushTheme {
     const group = new THREE.Group();
     this.root.add(group);
     const entries = texts.map((t) => this.textures.word(t));
-    const v = { kind, texts, entries, group, born: now, exitStart: null, index, words: [], doodles: [], stickers: [], label: null };
+    const v = { kind, texts, entries, group, born: now, exitStart: null, index, words: [], doodles: [], label: null };
     v.words = entries.map((entry, i) => {
       const mesh = inkMesh(entry, this.shared, (index + 2) * 31 + i * 7, { grit: 0.02 });
       const r = (k) => seeded((index + 3) * 97 + i * 13 + k);
@@ -271,7 +258,6 @@ export class PaperBrushTheme {
 
   #decorate(v, view) {
     this.#clear(v.doodles);
-    this.#clear(v.stickers);
     if (v.label) this.#clear([v.label]);
     const box = this.#focusBox(v);
     const random = rng((v.index + 5) * 7919);
@@ -297,25 +283,6 @@ export class PaperBrushTheme {
       v.group.add(mesh);
       v.label = { mesh, ownsTexture: label.texture, width };
     }
-    v.stickers = (v.stickerCues ?? []).map((cue, k) => {
-      const texture = this.#sticker(cue.emoji);
-      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false }));
-      mesh.renderOrder = 7;
-      const size = v.layout.size * STICKER_SHARE;
-      const word = v.words[Math.min(cue.word, v.words.length - 1)];
-      const half = (v.entries[Math.min(cue.word, v.words.length - 1)].ink * v.layout.size) / 2;
-      const maxX = view.width / 2 - size * 0.7;
-      const maxY = view.height / 2 - size * 0.9;
-      // Mood: above the line's first word. Objects: beside their word, clear of the other rows.
-      const spot = cue.mood
-        ? { x: word.home.x - half + size * 0.15, y: word.home.y + v.layout.size * 0.55 + size * 0.45 }
-        : besideWord(v.layout, v.entries.map((e) => e.ink), Math.min(cue.word, v.words.length - 1), size, view);
-      const { x, y } = spot;
-      mesh.position.set(Math.max(-maxX, Math.min(maxX, x)), Math.max(-maxY, Math.min(maxY, y)), 0.03);
-      mesh.userData = { size, tilt: (seeded(v.index * 17 + k) - 0.5) * 0.5 };
-      v.group.add(mesh);
-      return { mesh, cue };
-    });
   }
 
   #doodleColor(index) {
@@ -324,11 +291,6 @@ export class PaperBrushTheme {
     if (this.scene.kind === SCENE.paper && pick < 0.5) return this.accent.clone();
     const options = BRUSH_COLOURS.filter((c) => !new THREE.Color(c).equals(this.scene.color));
     return new THREE.Color(options[Math.floor(pick * 10) % options.length]);
-  }
-
-  #sticker(emoji) {
-    if (!this.stickers.has(emoji)) this.stickers.set(emoji, stickerTexture(emoji));
-    return this.stickers.get(emoji);
   }
 
   #clear(list) {
@@ -357,7 +319,6 @@ export class PaperBrushTheme {
       v.words.forEach((w, i) => this.#pop(w, position - words[i].s, v.layout.size, opacity, 0));
       const focusStart = words[Math.min(v.focus, words.length - 1)].s;
       this.#draw(v, position - focusStart - 0.04, opacity);
-      v.stickers.forEach(({ mesh, cue }) => this.#stick(mesh, position - words[cue.word].s, opacity));
     } else {
       const age = now - v.born;
       if (now - v.sceneClock > TITLE_SCENE_SECONDS) {
@@ -401,19 +362,6 @@ export class PaperBrushTheme {
     }
   }
 
-  #stick(mesh, since, opacity) {
-    if (since < 0) {
-      mesh.visible = false;
-      return;
-    }
-    mesh.visible = true;
-    const k = clamp01(since / 0.3);
-    const { size, tilt } = mesh.userData;
-    mesh.scale.setScalar(Math.max(0.001, size * easeOutBack(k, 2.6)));
-    mesh.rotation.z = tilt * (1 - 0.6 * k) + Math.sin(since * 2.2) * 0.04;
-    mesh.material.opacity = opacity;
-  }
-
   /** Lines leave quickly: words drop a little and fade, doodles fade with them. */
   #exitView(v, now) {
     const k = clamp01((now - v.exitStart) / EXIT);
@@ -423,13 +371,12 @@ export class PaperBrushTheme {
       w.mesh.material.uniforms.opacity.value *= 1 - k;
     });
     v.doodles.forEach(({ mesh }) => { mesh.material.uniforms.opacity.value *= 1 - k; });
-    v.stickers.forEach(({ mesh }) => { mesh.material.opacity *= 1 - k; });
     if (v.label) v.label.mesh.material.opacity *= 1 - k;
     return k < 1;
   }
 
   #disposeView(v) {
-    this.#clear([...v.words, ...v.doodles, ...v.stickers]);
+    this.#clear([...v.words, ...v.doodles]);
     if (v.label) this.#clear([v.label]);
     v.group.removeFromParent();
   }

@@ -57,7 +57,9 @@ struct StageView: View {
         case "t", "T": renderer.select(renderer.theme.next)
         case "p", "P": renderer.toggleLivePacing()
         case "s", "S": model.cycleSource()
-        case "e", "E": renderer.toggleEmoji()
+        case "v", "V": renderer.pageKey("nextVariant")
+        case "d", "D": renderer.pageKey("toggleAppearance")
+        case "f", "F": renderer.pageKey("cycleEffects")
         default:
             guard let theme = StageTheme.allCases.first(where: { String($0.shortcut) == characters }) else { return false }
             renderer.select(theme)

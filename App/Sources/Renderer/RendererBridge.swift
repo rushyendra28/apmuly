@@ -12,7 +12,6 @@ final class RendererBridge: NSObject, ObservableObject {
     private static let modeKey = "stageMode"
     private static let themeKey = "stageTheme"
     private static let pacingKey = "livePacing"
-    private static let emojiKey = "showEmoji"
     private static let tickInterval: TimeInterval = 1.0 / 30
     private static let handlerName = "apmuly"
 
@@ -20,8 +19,6 @@ final class RendererBridge: NSObject, ObservableObject {
     @Published private(set) var theme: StageTheme
     /// Live singer pacing in the stage: words start on the singer's vocal onsets.
     @Published private(set) var livePacing: Bool
-    /// Emoji in the themes and the lyrics sheet (some people love them, some don't).
-    @Published private(set) var showEmoji: Bool
     /// Set when the renderer can't start; the UI falls back to the native lyrics sheet.
     @Published private(set) var failure: String?
 
@@ -30,9 +27,10 @@ final class RendererBridge: NSObject, ObservableObject {
     private let defaults: UserDefaults
     private weak var webView: WKWebView?
     private var timer: Timer?
+    private var pointerMonitor: Any?
+    private var pendingPointer: (x: Double?, y: Double?, down: Bool)?
     private var isReady = false
     private var sentLyricsVersions: [String: Int] = [:]
-    private var sentInsightVersions: [String: Int] = [:]
     private var sentTrackStates: [String: String] = [:]
     private var sentPalettes: [String: ThemePalette] = [:]
     private var sentArtwork: Set<String> = []
@@ -48,7 +46,6 @@ final class RendererBridge: NSObject, ObservableObject {
         mode = defaults.string(forKey: Self.modeKey).flatMap(StageMode.init(rawValue:)) ?? .visualizer
         theme = defaults.string(forKey: Self.themeKey).flatMap(StageTheme.init(rawValue:)) ?? .kinetic
         livePacing = defaults.object(forKey: Self.pacingKey) as? Bool ?? true
-        showEmoji = defaults.object(forKey: Self.emojiKey) as? Bool ?? true
         super.init()
     }
 
@@ -85,9 +82,53 @@ final class RendererBridge: NSObject, ObservableObject {
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+        startPointerRelay()
+    }
+
+    /// The renderer's web view never takes mouse events (so the window keeps behaving normally), so the mouse is
+    /// passed to the page: it moves interactive themes, and a click reaches the page's buttons.
+    private func startPointerRelay() {
+        guard pointerMonitor == nil else { return }
+        pointerMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .leftMouseDown, .mouseExited]) { [weak self] event in
+            MainActor.assumeIsolated { self?.notePointer(event) }
+            return event
+        }
+    }
+
+    private func notePointer(_ event: NSEvent) {
+        guard let webView, event.window != nil, event.window === webView.window else { return }
+        let point = webView.convert(event.locationInWindow, from: nil)
+        guard event.type != .mouseExited, webView.bounds.contains(point) else {
+            pendingPointer = (nil, nil, false)
+            return
+        }
+        let y = webView.isFlipped ? point.y : webView.bounds.height - point.y
+        pendingPointer = (Double(point.x), Double(y), event.type == .leftMouseDown || (pendingPointer?.down ?? false))
+    }
+
+    private func sendPointer() {
+        guard let pointer = pendingPointer else { return }
+        pendingPointer = (pointer.x, pointer.y, false)
+        var object: [String: Any] = ["down": pointer.down]
+        object["x"] = pointer.x ?? NSNull()
+        object["y"] = pointer.y ?? NSNull()
+        guard let data = try? JSONSerialization.data(withJSONObject: object) else { return }
+        call("setPointer", argument: String(decoding: data, as: UTF8.self))
+    }
+
+    /// Effects: "all", "glass" (frosted controls only) or "off".
+    func setEffects(_ preset: String) {
+        call("setEffects", argument: preset)
+    }
+
+    /// Keys the page handles itself (style, dark/light, effects); the web view never has keyboard focus.
+    func pageKey(_ function: String) {
+        call(function, argument: "")
     }
 
     func stop() {
+        if let pointerMonitor { NSEvent.removeMonitor(pointerMonitor) }
+        pointerMonitor = nil
         timer?.invalidate()
         timer = nil
         audio.stop()
@@ -105,15 +146,9 @@ final class RendererBridge: NSObject, ObservableObject {
         sendOptions()
     }
 
-    func toggleEmoji() {
-        showEmoji.toggle()
-        defaults.set(showEmoji, forKey: Self.emojiKey)
-        sendOptions()
-    }
-
     /// The page draws Lyrics mode itself (live singer pacing, the song's colours).
     private func sendOptions() {
-        call("setOptions", argument: #"{"sheet":true,"pacing":\#(livePacing),"emoji":\#(showEmoji)}"#)
+        call("setOptions", argument: #"{"sheet":true,"pacing":\#(livePacing)}"#)
     }
 
     func select(_ mode: StageMode) {
@@ -129,6 +164,8 @@ final class RendererBridge: NSObject, ObservableObject {
         updateSaver()
         // Skip work while the window is hidden; rendering is paused anyway and polling continues in the model.
         guard isReady, let window = webView?.window, window.occlusionState.contains(.visible) else { return }
+        window.acceptsMouseMovedEvents = true
+        sendPointer()
 
         let now = ProcessInfo.processInfo.systemUptime
         let decks = model.render(at: now)
@@ -168,10 +205,6 @@ final class RendererBridge: NSObject, ObservableObject {
             send("setPalette", record: isCurrent ? id : nil, RendererPayload.Palette(trackID: id, lyric: palette.lyric,
                                                        highlight: palette.highlight, secondary: palette.secondary))
         }
-        if let version = model.insightVersions[id], sentInsightVersions[id] != version, let insights = model.insights[id] {
-            sentInsightVersions[id] = version
-            send("setInsights", record: isCurrent ? id : nil, RendererPayload.Insights(trackID: id, insights: insights))
-        }
         if !sentArtwork.contains(id), let url = model.artworkURLs[id] {
             sentArtwork.insert(id)
             send("setArtwork", record: isCurrent ? id : nil, RendererPayload.Artwork(trackID: id, url: url))
@@ -210,7 +243,7 @@ final class RendererBridge: NSObject, ObservableObject {
         if isReady { readLook() }
         let current = model.render(at: now).current
         saver.write(SaverState(theme: theme.rawValue, mode: mode.rawValue, appearance: look.appearance, variants: look.variants,
-                               emoji: showEmoji, trackID: current?.trackID, position: current?.lyricsPosition ?? 0,
+                               trackID: current?.trackID, position: current?.lyricsPosition ?? 0,
                                isRunning: current?.isRunning ?? false, writtenAt: 0), every: 0)
     }
 
@@ -236,7 +269,6 @@ final class RendererBridge: NSObject, ObservableObject {
             isReady = true
             failure = nil
             sentLyricsVersions = [:]
-            sentInsightVersions = [:]
             sentTrackStates = [:]
             sentPalettes = [:]
             sentArtwork = []

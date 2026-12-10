@@ -1,5 +1,5 @@
 // Self-running demo with made-up placeholder words (no real lyrics), for previewing the stage in a
-// browser: index.html?demo&t=<startSeconds>        lyrics + emoji
+// browser: index.html?demo&t=<startSeconds>        lyrics
 //          index.html?demo&nolyrics                visualizer (a song without lyrics)
 //          …&theme=grunge|paper|press|signal|relief                    another theme (default: kinetic)
 //          …&variant=dither|ir|wire…              a theme's other style (V key)
@@ -9,8 +9,6 @@
 
 const WORDS = ['neon', 'candy', 'bounce', 'glow', 'pop', 'wave', 'spark', 'drift',
   'jelly', 'orbit', 'fizz', 'zoom', 'shine', 'twist', 'burst', 'float'];
-const OBJECT_EMOJI = { candy: '🍬', wave: '🌊', orbit: '🪐', spark: '✨', jelly: '🐙' };
-const MOODS = ['😄', '🥳', '😎', '🥺'];
 const PALETTE = { lyric: '#f6dfe6', highlight: '#c2335e', secondary: '#5a3440' };
 const LINE_SECONDS = 3.2;
 const BEAT_SECONDS = 0.5;
@@ -43,15 +41,6 @@ function demoLyrics(trackID) {
     lines.push({ s: start, e: start + LINE_SECONDS, t: words.map((w) => w.t).join(' '), w: words });
   }
   return { trackID, timing: 'lineSynced', lines };
-}
-
-function demoInsights(trackID, doc) {
-  const lines = doc.lines.flatMap((line, index) => {
-    if (!line.t) return [];
-    const objects = line.w.flatMap((w, wordIndex) => (OBJECT_EMOJI[w.t] ? [{ word: w.t, emoji: OBJECT_EMOJI[w.t], wordIndex }] : [])).slice(0, 2);
-    return [{ index, emoji: MOODS[index % MOODS.length], burst: index % 3 === 0, objects }];
-  });
-  return { trackID, lines };
 }
 
 /** When the simulated singer is heard starting each word. */
@@ -120,7 +109,6 @@ export function startDemo(api, { startAt = 0, lyrics = true, mode = 'visualizer'
   if (lyrics) {
     const doc = demoLyrics(trackID);
     api.setLyrics(JSON.stringify(doc));
-    api.setInsights(JSON.stringify(demoInsights(trackID, doc)));
     onsets = singerOnsets(doc);
   }
   // ?swap=<seconds>: a second cover arrives, as when the next song starts (for previewing transitions).

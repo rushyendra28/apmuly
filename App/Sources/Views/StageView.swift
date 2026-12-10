@@ -23,7 +23,7 @@ struct StageView: View {
                 LyricsMachineView(model: model, showsNoLyricsCaption: true)
             } else {
                 // Status text and untimed lyrics; songs without lyrics become a visualizer instead.
-                CurrentStatusOverlay(model: model, showsNoLyricsCaption: renderer.mode == .lyrics)
+                CurrentStatusOverlay(model: model, showsNoLyricsCaption: renderer.mode == .lyrics, hidesLyricStatus: renderer.mode == .none)
             }
         }
         .overlay(StatusBar(model: model, mode: renderer.mode, theme: renderer.theme, livePacing: renderer.livePacing)

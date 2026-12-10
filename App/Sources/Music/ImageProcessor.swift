@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 /// Shrinks album artwork into small JPEGs for the renderer and samples its colours.
 enum ImageProcessor {
-    private static let jpegQuality = 0.8
+    private static let jpegQuality = 0.92
 
     /// Downscaled JPEG (longest side ≤ `maxPixel`), or nil if the bytes aren't a decodable image.
     static func jpeg(from data: Data, maxPixel: Int) -> Data? {

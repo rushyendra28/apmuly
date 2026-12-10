@@ -8,11 +8,13 @@ struct CurrentStatusOverlay: View {
     @ObservedObject var model: NowPlayingModel
     /// False while the 3D stage is running: songs without lyrics become a titled visualizer instead.
     var showsNoLyricsCaption = true
+    /// "No lyrics" mode: only the play prompt is shown, never lyric status or untimed lyrics.
+    var hidesLyricStatus = false
 
     var body: some View {
         if model.tracker.current == nil {
             StatusText(text: playPrompt)
-        } else {
+        } else if !hidesLyricStatus {
             switch model.currentLyrics {
             case .loaded(.lyrics(let doc)) where doc.timing == .unsynced:
                 UnsyncedView(doc: doc)
@@ -118,9 +120,9 @@ struct StatusBar: View {
                 Text("\(track.title) — \(track.artist)").lineLimit(1)
             }
             Spacer()
-            Text(mode == .lyrics ? mode.title : theme.title)
+            Text(mode == .visualizer ? theme.title : mode.title)
             Text(syncLabel).monospacedDigit()
-            Text("L lyrics · 1–\(StageTheme.allCases.count) or T theme · P live pacing · E emoji · S source · [ ] nudge · 0 reset").foregroundStyle(.white.opacity(0.5))
+            Text("L view · 1–\(StageTheme.allCases.count) or T theme · P live pacing · E emoji · S source · [ ] nudge · 0 reset").foregroundStyle(.white.opacity(0.5))
         }
         .font(.system(size: 12, weight: .medium, design: .rounded))
         .foregroundStyle(.white.opacity(0.8))

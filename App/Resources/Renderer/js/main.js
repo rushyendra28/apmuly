@@ -13,6 +13,16 @@ import { WordPacer } from './core/pacer.js';
 import { KineticDepth } from './themes/kinetic.js';
 import { GrungeTheme } from './themes/grunge.js';
 import { PaperBrushTheme } from './themes/paper.js';
+import { PressTheme } from './themes/press.js';
+import { SignalTheme } from './themes/signal.js';
+import { ReliefTheme } from './themes/relief.js';
+import { isMode } from './core/modes.js';
+import { isAppearance, effectiveAppearance, otherAppearance, flipAmount } from './core/appearance.js';
+import { ModeButton } from './modeButton.js';
+import { AppearanceToggle } from './appearanceToggle.js';
+import { VariantButton } from './variantButton.js';
+import { CoverCard } from './coverCard.js';
+import { CaptionCard } from './captionCard.js';
 import { startDemo } from './demo.js';
 import { LyricsSheet } from './sheet.js';
 
@@ -27,7 +37,7 @@ const BAND_ATTACK = 30;
 const BAND_RELEASE = 6;
 const MAX_TRACKED = 8;
 const NO_INSIGHTS = new Map();
-const THEMES = { kinetic: KineticDepth, grunge: GrungeTheme, paper: PaperBrushTheme };
+const THEMES = { kinetic: KineticDepth, grunge: GrungeTheme, paper: PaperBrushTheme, press: PressTheme, signal: SignalTheme, relief: ReliefTheme };
 const DEFAULT_THEME = 'kinetic';
 const isTheme = (name) => typeof name === 'string' && Object.prototype.hasOwnProperty.call(THEMES, name);
 
@@ -47,7 +57,19 @@ const post = (message) => {
 
 /** Functions a host may call (Windows sends {fn, arg} web messages; macOS calls window.apmuly directly). */
 const HOST_CALLS = new Set(['setTheme', 'setMode', 'setOptions', 'setStatus', 'setLyrics', 'setInsights', 'setTrack', 'setArtwork',
-  'setPalette', 'setFrame']);
+  'setPalette', 'setFrame', 'setAppearance', 'nextVariant']);
+const VARIANT_KEY = 'apmuly.variant.';
+const APPEARANCE_KEY = 'apmuly.appearance';
+const FLIP_RATE = 7;
+
+const storedAppearance = () => {
+  try {
+    const value = localStorage.getItem(APPEARANCE_KEY);
+    return isAppearance(value) ? value : null;
+  } catch {
+    return null;
+  }
+};
 
 window.addEventListener('error', (e) => post({ type: 'error', message: `${e.message} @ ${e.filename}:${e.lineno}` }));
 window.addEventListener('unhandledrejection', (e) => post({ type: 'error', message: String(e.reason?.stack ?? e.reason) }));
@@ -89,7 +111,7 @@ async function boot() {
   let bandTargets = [];
   let bands = [];
   let level = 0;
-  /** 'visualizer' draws lyrics in 3D; 'lyrics' keeps only the scene (the app shows a native sheet). */
+  /** 'visualizer' draws lyrics in 3D; 'lyrics' shows the lyrics sheet; 'none' shows no lyrics, just the cover. */
   let mode = 'visualizer';
   let forwardKeys = false;
   /** Emoji can be switched off by the viewer (the host's E key). */
@@ -100,6 +122,40 @@ async function boot() {
   /** Live singer pacing (the host can switch it off). */
   let livePacing = true;
   const sheet = new LyricsSheet();
+  const cover = new CoverCard();
+  const caption = new CaptionCard();
+  /** The song-name button cycles the view; the host is told so it can remember the choice. */
+  const modeButton = new ModeButton((next) => {
+    mode = next;
+    modeButton.announce(next);
+    post({ type: 'mode', message: next });
+  });
+  /** The viewer's dark / light pick (null = each theme's own look). */
+  const urlLook = new URLSearchParams(location.search).get('appearance');
+  let appearancePick = isAppearance(urlLook) ? urlLook : storedAppearance();
+  let flip = 0;
+  let themeName = null;
+  let lastSongID = null;
+  const appearanceOf = () => effectiveAppearance(appearancePick, themeName);
+  const pickAppearance = (name) => {
+    if (!isAppearance(name)) return;
+    appearancePick = name;
+    try { localStorage.setItem(APPEARANCE_KEY, name); } catch { /* not persisted */ }
+  };
+  const variantOf = (name) => {
+    const fromUrl = new URLSearchParams(location.search).get('variant');
+    if (fromUrl) return fromUrl;
+    try { return localStorage.getItem(VARIANT_KEY + name); } catch { return null; }
+  };
+  const cycleVariant = () => {
+    const Theme = THEMES[themeName];
+    if (!Theme?.variants?.length || !theme) return;
+    const next = Theme.variants[(Theme.variants.indexOf(theme.variant) + 1) % Theme.variants.length];
+    theme.setVariant(next);
+    try { localStorage.setItem(VARIANT_KEY + themeName, next); } catch { /* not persisted */ }
+  };
+  const variantButton = new VariantButton(() => cycleVariant());
+  const appearanceToggle = new AppearanceToggle(() => pickAppearance(otherAppearance(appearanceOf())));
   // Live singer pacing: vocal onsets in the music move estimated word times onto the singer.
   const onsets = new OnsetDetector();
   const pacers = new Map();
@@ -112,6 +168,14 @@ async function boot() {
     return pacers.get(trackID);
   };
   window.addEventListener('keydown', (e) => {
+    if (!e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'v' || e.key === 'V')) {
+      cycleVariant();
+      return;
+    }
+    if (!e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'd' || e.key === 'D')) {
+      pickAppearance(otherAppearance(appearanceOf()));
+      return;
+    }
     if (!forwardKeys || e.repeat || e.metaKey || e.altKey) return;
     post({ type: 'key', message: e.ctrlKey ? `ctrl+${e.key.toLowerCase()}` : e.key });
     e.preventDefault();
@@ -123,6 +187,8 @@ async function boot() {
     sparkles,
     stickers: new StickerFactory(),
     /** Emoji per track; reads as empty while the viewer has emoji switched off. */
+    /** Press, Signal and Relief draw their own light looks; the other themes are flipped by the stage. */
+    get light() { return appearanceOf() === 'light'; },
     get insights() { return showEmoji ? insightStore : NO_INSIGHTS; },
     tracks: new Map(),
     artwork: new Map(),
@@ -130,7 +196,6 @@ async function boot() {
     kick: (amount) => { pulseTarget = Math.max(pulseTarget, amount); },
   };
 
-  let themeName = null;
   let theme = null;
   /** The palette last handed to the theme (re-sent when the song or its colours change). */
   let shownPalette = null;
@@ -139,19 +204,22 @@ async function boot() {
     if (!isTheme(name) || name === themeName) return;
     const previous = themeName;
     theme?.deactivate();
+    let next = null;
     try {
-      const next = new THEMES[name](engine);
+      next = new THEMES[name](engine);
       next.activate();
+      const saved = variantOf(name);
+      if (saved) next.setVariant(saved);
       theme = next;
       themeName = name;
     } catch (error) {
+      try { next?.deactivate(); } catch { /* half-built theme: nothing more to free */ }
       post({ type: 'error', message: `Theme ${name} failed: ${error?.stack ?? error}` });
       theme = null;
       themeName = null;
       if (previous && previous !== name) useTheme(previous);
       return;
     }
-    sheet.setTheme(name);
     shownPalette = null;
   };
   useTheme(new URLSearchParams(location.search).get('theme') ?? DEFAULT_THEME);
@@ -183,13 +251,20 @@ async function boot() {
     setTheme(name) {
       useTheme(name);
     },
+    /** The host can set the look too ("dark" / "light"). */
+    setAppearance(name) {
+      pickAppearance(name);
+    },
+    nextVariant() {
+      cycleVariant();
+    },
     setPalette(json) {
       const payload = parse(json);
       const palette = readPalette(payload);
       if (payload?.trackID && palette) engine.palettes.set(payload.trackID, palette);
     },
     setMode(name) {
-      if (name === 'visualizer' || name === 'lyrics') mode = name;
+      if (isMode(name)) mode = name;
     },
     setLyrics(json) {
       const doc = parse(json);
@@ -262,8 +337,8 @@ async function boot() {
     bands = bandTargets.map((target, i) => damp(bands[i] ?? 0, target, target > (bands[i] ?? 0) ? BAND_ATTACK : BAND_RELEASE, dt));
 
     const paced = decks.frame(t, dt).map((d) => (d.doc ? { ...d, doc: pacerFor(d.trackID).apply(d.doc, d.position) } : d));
-    // In lyrics mode the theme gets no lyric documents: its text animates out, the scene keeps going.
-    const frameDecks = mode === 'lyrics' ? paced.map((d) => ({ ...d, doc: null })) : paced;
+    // Outside visualizer mode the theme gets no lyric documents: its text animates out, the scene keeps going.
+    const frameDecks = mode !== 'visualizer' ? paced.map((d) => ({ ...d, doc: null })) : paced;
     const current = paced.find((d) => d.role === 'current');
     // Until a new song's colours are ready, keep the previous song's (no flash of the fallback).
     const palette = engine.palettes.has(current?.trackID) ? engine.palettes.get(current.trackID) : shownPalette ?? FALLBACK_PALETTE;
@@ -273,8 +348,23 @@ async function boot() {
     }
     theme?.update({ now: t, dt, pulse, beat, bands, level, mode, decks: frameDecks });
     sheet.update(sheetEnabled && mode === 'lyrics', current ?? null, current ? engine.insights.get(current.trackID) ?? null : null, palette);
+    const appearance = appearanceOf();
+    const ownLook = THEMES[themeName]?.ownsAppearance;
+    flip = damp(flip, ownLook ? 0 : flipAmount(appearance, themeName), FLIP_RATE, dt);
+    stage.setFlip(flip < 0.004 ? 0 : flip > 0.996 ? 1 : flip);
+    document.body.classList.toggle('light', appearance === 'light');
+    appearanceToggle.update(appearance);
+    variantButton.update(theme?.constructor.variants?.length ? theme.constructor.labels[theme.variant] ?? theme.variant : null);
+    const track = current ? engine.tracks.get(current.trackID) ?? null : null;
+    modeButton.update(track?.title ?? '', mode);
+    cover.update(mode === 'none' && !THEMES[themeName]?.showsCover, track, current ? engine.artwork.get(current.trackID) ?? null : null, palette.highlight);
+    caption.update(mode === 'none' && Boolean(THEMES[themeName]?.showsCover), theme?.constructor.layoutKind ?? null, track, theme?.captionAnchor ?? null, theme?.field?.inks, theme?.field?.palette, appearance === 'light');
+    sheet.suppressStatus(mode === 'none' && Boolean(current));
     sparkles.update(dt);
-    stage.render();
+    const songID = current?.trackID ?? null;
+    if (songID && lastSongID && songID !== lastSongID && !THEMES[themeName]?.morphs) stage.startTransition(palette.highlight, appearance === 'light');
+    if (songID) lastSongID = songID;
+    stage.render(dt);
   }
   requestAnimationFrame(tick);
 
@@ -284,8 +374,9 @@ async function boot() {
   });
 
   const params = new URLSearchParams(location.search);
+  if (params.has('saver')) document.body.classList.add('saver');
   if (params.has('demo')) {
-    startDemo(window.apmuly, { startAt: Number(params.get('t') ?? 0), lyrics: !params.has('nolyrics'), mode: params.get('mode') ?? 'visualizer' });
+    startDemo(window.apmuly, { startAt: Number(params.get('t') ?? 0), lyrics: !params.has('nolyrics'), mode: params.get('mode') ?? 'visualizer', swapAt: params.has('swap') ? Number(params.get('swap')) : null, nextSongAt: params.has('song') ? Number(params.get('song')) : null });
     // Headless checks read the pacer's state from <html data-pacer>.
     setInterval(() => {
       const pacer = pacers.get('demo-track');

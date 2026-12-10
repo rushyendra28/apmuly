@@ -7,6 +7,8 @@ public enum StageMode
     Visualizer,
     /// <summary>A readable lyrics sheet over the theme's (dimmed) 3D scene.</summary>
     Lyrics,
+    /// <summary>No lyrics: the song's cover art and name.</summary>
+    None,
 }
 
 /// <summary>The 3D look of the Visualizer.</summary>
@@ -21,20 +23,40 @@ public enum StageTheme
     /// brush doodles, die-cut emoji stickers and torn paper labels.
     /// </summary>
     Paper,
+    /// <summary>The cover printed as a risograph and/or dithered print in inks taken from its own colours.</summary>
+    Press,
+    /// <summary>The cover on a curved CRT in infrared, with computer-vision boxes and lyrics as a detection label.</summary>
+    Signal,
+    /// <summary>The cover as terrain: topographic contour lines and/or a wireframe mesh.</summary>
+    Relief,
 }
 
 public static class StageOptionNames
 {
-    public static string WireName(this StageMode mode) => mode == StageMode.Lyrics ? "lyrics" : "visualizer";
+    public static string WireName(this StageMode mode) => mode switch
+    {
+        StageMode.Lyrics => "lyrics",
+        StageMode.None => "none",
+        _ => "visualizer",
+    };
 
     public static string WireName(this StageTheme theme) => theme switch
     {
         StageTheme.Grunge => "grunge",
         StageTheme.Paper => "paper",
+        StageTheme.Press => "press",
+        StageTheme.Signal => "signal",
+        StageTheme.Relief => "relief",
         _ => "kinetic",
     };
 
-    public static StageMode Toggled(this StageMode mode) => mode == StageMode.Lyrics ? StageMode.Visualizer : StageMode.Lyrics;
+    /// <summary>Visualizer, then Lyrics, then No lyrics, then around again.</summary>
+    public static StageMode Toggled(this StageMode mode) => mode switch
+    {
+        StageMode.Visualizer => StageMode.Lyrics,
+        StageMode.Lyrics => StageMode.None,
+        _ => StageMode.Visualizer,
+    };
 
     public static StageTheme Next(this StageTheme theme)
     {
@@ -46,6 +68,7 @@ public static class StageOptionNames
     {
         "visualizer" => StageMode.Visualizer,
         "lyrics" => StageMode.Lyrics,
+        "none" => StageMode.None,
         _ => null,
     };
 
@@ -54,6 +77,9 @@ public static class StageOptionNames
         "kinetic" => StageTheme.Kinetic,
         "grunge" => StageTheme.Grunge,
         "paper" => StageTheme.Paper,
+        "press" => StageTheme.Press,
+        "signal" => StageTheme.Signal,
+        "relief" => StageTheme.Relief,
         _ => null,
     };
 }

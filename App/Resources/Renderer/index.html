@@ -13,6 +13,9 @@
     }
     html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
     #stage { display: block; width: 100vw; height: 100vh; }
+    /* Screen-saver mode: display only, no controls. */
+    body.saver #mode-button, body.saver #mode-toast, body.saver #variant-button, body.saver #appearance-toggle { display: none !important; }
+    body.saver { cursor: none; }
   </style>
 </head>
 <body>

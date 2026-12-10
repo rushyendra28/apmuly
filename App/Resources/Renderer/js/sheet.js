@@ -2,7 +2,6 @@
 // by word on the singer's timing, in the song's colours. Also draws host status text (Windows), since
 // native views can't overlay the web view there.
 
-const LIGHT_THEMES = new Set(['grunge', 'paper']);
 const MAX_FILL_SCALE = 1;
 
 const css = `
@@ -64,8 +63,9 @@ export class LyricsSheet {
     this.status.classList.toggle('visible', Boolean(title));
   }
 
-  setTheme(name) {
-    document.body.classList.toggle('light', LIGHT_THEMES.has(name));
+  /** No-lyrics mode hides "finding lyrics…" style messages while a song is playing. */
+  suppressStatus(hidden) {
+    this.status.style.display = hidden ? 'none' : '';
   }
 
   /**

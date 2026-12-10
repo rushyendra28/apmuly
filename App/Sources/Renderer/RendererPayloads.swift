@@ -112,6 +112,8 @@ enum StageMode: String, CaseIterable, Identifiable {
     case visualizer
     /// A readable, scrolling lyrics sheet over the theme's (dimmed) 3D scene.
     case lyrics
+    /// No lyrics: the song's cover art and name.
+    case none
 
     var id: String { rawValue }
 
@@ -119,10 +121,18 @@ enum StageMode: String, CaseIterable, Identifiable {
         switch self {
         case .visualizer: "Visualizer"
         case .lyrics: "Lyrics"
+        case .none: "No lyrics"
         }
     }
 
-    var toggled: StageMode { self == .visualizer ? .lyrics : .visualizer }
+    /// Visualizer, then Lyrics, then No lyrics, then around again.
+    var toggled: StageMode {
+        switch self {
+        case .visualizer: .lyrics
+        case .lyrics: .none
+        case .none: .visualizer
+        }
+    }
 }
 
 /// The 3D look of the Visualizer.
@@ -133,6 +143,12 @@ enum StageTheme: String, CaseIterable, Identifiable {
     case grunge
     /// Hand-drawn brush doodles and stickers around bold words on paper and colour scenes.
     case paper
+    /// The cover printed as a risograph and/or dithered print in inks taken from its own colours.
+    case press
+    /// The cover on a curved CRT in infrared, with computer-vision boxes and the lyrics as a detection label.
+    case signal
+    /// The cover as terrain: topographic contour lines and/or a wireframe mesh.
+    case relief
 
     var id: String { rawValue }
 
@@ -141,6 +157,9 @@ enum StageTheme: String, CaseIterable, Identifiable {
         case .kinetic: "Kinetic Depth"
         case .grunge: "Grunge"
         case .paper: "Paper Brush"
+        case .press: "Press"
+        case .signal: "Signal"
+        case .relief: "Relief"
         }
     }
 

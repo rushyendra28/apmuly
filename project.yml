@@ -29,6 +29,12 @@ targets:
         buildPhase: resources
     dependencies:
       - package: ApmulyCore
+      # The screen saver is built with the app and carried inside it (Screen Saver menu → Install Apmuly Screen Saver…).
+      - target: ApmulySaver
+        embed: true
+        codeSign: true
+        copy:
+          destination: resources
     info:
       path: App/Info.plist
       properties:
@@ -46,6 +52,38 @@ targets:
         # Not sandboxed (needs to talk to Music and tap its audio). The hardened runtime still
         # requires this entitlement to send Apple Events.
         com.apple.security.automation.apple-events: true
+  ApmulySaver:
+    type: bundle
+    platform: macOS
+    sources:
+      - App/Saver
+      - App/Sources/Saver/SaverShared.swift
+      - App/Sources/Renderer/RendererSchemeHandler.swift
+      - path: App/Resources/Renderer
+        type: folder
+        buildPhase: resources
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
+    settings:
+      base:
+        PRODUCT_NAME: Apmuly
+        PRODUCT_MODULE_NAME: ApmulySaver
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.rushyendra28.apmuly.saver
+        WRAPPER_EXTENSION: saver
+        MACH_O_TYPE: mh_bundle
+        ENABLE_HARDENED_RUNTIME: NO
+        SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: ApmulySaverView
+        INFOPLIST_KEY_CFBundleDisplayName: Apmuly
+    info:
+      path: App/Saver/Info.plist
+      properties:
+        CFBundleDisplayName: Apmuly
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSPrincipalClass: ApmulySaverView
 schemes:
   Apmuly:
     build:

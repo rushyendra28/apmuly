@@ -34,6 +34,9 @@ public class StageSessionTests
     [InlineData("1", "kinetic")]
     [InlineData("2", "grunge")]
     [InlineData("3", "paper")]
+    [InlineData("4", "press")]
+    [InlineData("5", "signal")]
+    [InlineData("6", "relief")]
     [InlineData("ctrl+3", "paper")]
     [InlineData("ctrl+1", "kinetic")]
     public void NumberKeysSelectThemes(string key, string theme)
@@ -56,6 +59,9 @@ public class StageSessionTests
         {
             Assert.Equal("grunge", session.HandleKey("t").Single().Arg);
             Assert.Equal("paper", session.HandleKey("T").Single().Arg);
+            Assert.Equal("press", session.HandleKey("T").Single().Arg);
+            Assert.Equal("signal", session.HandleKey("T").Single().Arg);
+            Assert.Equal("relief", session.HandleKey("T").Single().Arg);
             Assert.Equal("kinetic", session.HandleKey("ctrl+t").Single().Arg);
             session.HandleKey("3");
             var toggled = session.Receive("""{"type":"key","message":"l"}""");
@@ -157,6 +163,32 @@ public class StageSessionTests
         Assert.Equal(PageMessageType.Error, message!.Type);
         Assert.Equal(2000, message.Message!.Length);
     }
+
+    [Fact]
+    public void LCyclesVisualizerLyricsAndNoLyrics()
+    {
+        var (session, h) = Make();
+        using (h)
+        {
+            Assert.Equal("lyrics", session.HandleKey("l").Single().Arg);
+            Assert.Equal("none", session.HandleKey("l").Single().Arg);
+            Assert.Equal("visualizer", session.HandleKey("l").Single().Arg);
+        }
+    }
+
+    [Fact]
+    public void TheSongNameButtonSetsTheViewAndItIsRemembered()
+    {
+        var (session, h) = Make();
+        using (h)
+        {
+            session.Receive("""{"type":"mode","message":"none"}""");
+            Assert.Equal(StageMode.None, session.Settings.Mode);
+            Assert.Equal(StageMode.None, new SettingsStore(h.SettingsPath).Load().Mode);
+            Assert.Empty(session.Receive("""{"type":"mode","message":"sideways"}"""));
+            Assert.Equal(StageMode.None, session.Settings.Mode);
+        }
+    }
 }
 
 public class SettingsAndOffsetStoreTests : IDisposable
@@ -223,11 +255,15 @@ public class KeyCommandTests
     }
 
     [Fact]
-    public void ThemesCycleThroughAllThree()
+    public void ThemesCycleThroughAllSix()
     {
         Assert.Equal(StageTheme.Grunge, StageTheme.Kinetic.Next());
         Assert.Equal(StageTheme.Paper, StageTheme.Grunge.Next());
-        Assert.Equal(StageTheme.Kinetic, StageTheme.Paper.Next());
+        Assert.Equal(StageTheme.Press, StageTheme.Paper.Next());
+        Assert.Equal(StageTheme.Signal, StageTheme.Press.Next());
+        Assert.Equal(StageTheme.Relief, StageTheme.Signal.Next());
+        Assert.Equal(StageTheme.Kinetic, StageTheme.Relief.Next());
+        Assert.Null(StageOptionNames.ParseTheme("litho"));
         Assert.Equal(StageTheme.Paper, StageOptionNames.ParseTheme("paper"));
         Assert.Null(StageOptionNames.ParseTheme("fisheye"));
         Assert.Null(StageOptionNames.ParseTheme("Paper"));

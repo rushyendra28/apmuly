@@ -37,6 +37,9 @@ final class RendererBridge: NSObject, ObservableObject {
     private var sentPalettes: [String: ThemePalette] = [:]
     private var sentArtwork: Set<String> = []
     private let encoder = JSONEncoder()
+    private let saver = SaverStateWriter()
+    private var look: (appearance: String?, variants: [String: String]) = (nil, [:])
+    private var lookCheckedAt: TimeInterval = 0
 
     init(model: NowPlayingModel, defaults: UserDefaults = .standard) {
         self.model = model
@@ -123,6 +126,7 @@ final class RendererBridge: NSObject, ObservableObject {
 
     private func tick() {
         audio.ensureRunning()
+        updateSaver()
         // Skip work while the window is hidden; rendering is paused anyway and polling continues in the model.
         guard isReady, let window = webView?.window, window.occlusionState.contains(.visible) else { return }
 
@@ -130,7 +134,7 @@ final class RendererBridge: NSObject, ObservableObject {
         let decks = model.render(at: now)
         let present = [("current", decks.current), ("outgoing", decks.outgoing)]
             .compactMap { role, deck in deck.map { (role, $0) } }
-        present.forEach { sendTrackAssets($0.1) }
+        present.forEach { sendTrackAssets($0.1, isCurrent: $0.0 == "current") }
 
         let frame = RendererPayload.Frame(
             decks: present.map { role, deck in
@@ -141,7 +145,7 @@ final class RendererBridge: NSObject, ObservableObject {
         send("setFrame", frame)
     }
 
-    private func sendTrackAssets(_ deck: DeckRender) {
+    private func sendTrackAssets(_ deck: DeckRender, isCurrent: Bool) {
         let id = deck.trackID
         let lyricsState: String = switch deck.lyrics {
         case .loaded(.lyrics(let doc)) where doc.timing != .unsynced: "synced"
@@ -150,33 +154,34 @@ final class RendererBridge: NSObject, ObservableObject {
         }
         if let track = deck.track, sentTrackStates[id] != lyricsState {
             sentTrackStates[id] = lyricsState
-            send("setTrack", RendererPayload.Track(trackID: id, title: track.title, artist: track.artist, lyrics: lyricsState,
+            send("setTrack", record: isCurrent ? id : nil, RendererPayload.Track(trackID: id, title: track.title, artist: track.artist, lyrics: lyricsState,
                                                          source: model.source?.displayName))
         }
         let lyricsVersion = model.lyricsVersions[id] ?? 0
         if sentLyricsVersions[id] != lyricsVersion, case .loaded(.lyrics(let doc)) = deck.lyrics, doc.timing != .unsynced {
             sentLyricsVersions[id] = lyricsVersion
             let payload = RendererPayload.Lyrics(trackID: id, document: doc)
-            send("setLyrics", payload)
+            send("setLyrics", record: isCurrent ? id : nil, payload)
         }
         if let palette = model.palettes[id], sentPalettes[id] != palette {
             sentPalettes[id] = palette
-            send("setPalette", RendererPayload.Palette(trackID: id, lyric: palette.lyric,
+            send("setPalette", record: isCurrent ? id : nil, RendererPayload.Palette(trackID: id, lyric: palette.lyric,
                                                        highlight: palette.highlight, secondary: palette.secondary))
         }
         if let version = model.insightVersions[id], sentInsightVersions[id] != version, let insights = model.insights[id] {
             sentInsightVersions[id] = version
-            send("setInsights", RendererPayload.Insights(trackID: id, insights: insights))
+            send("setInsights", record: isCurrent ? id : nil, RendererPayload.Insights(trackID: id, insights: insights))
         }
         if !sentArtwork.contains(id), let url = model.artworkURLs[id] {
             sentArtwork.insert(id)
-            send("setArtwork", RendererPayload.Artwork(trackID: id, url: url))
+            send("setArtwork", record: isCurrent ? id : nil, RendererPayload.Artwork(trackID: id, url: url))
         }
     }
 
-    private func send(_ function: String, _ payload: some Encodable) {
+    private func send(_ function: String, record trackID: String? = nil, _ payload: some Encodable) {
         do {
             let json = String(decoding: try encoder.encode(payload), as: UTF8.self)
+            if let trackID { saver.record(function: function, trackID: trackID, json: json) }
             call(function, argument: json)
         } catch {
             Self.logger.error("Encoding \(function, privacy: .public) failed: \(String(describing: error), privacy: .public)")
@@ -191,6 +196,34 @@ final class RendererBridge: NSObject, ObservableObject {
             if case .failure(let error) = result {
                 Self.logger.error("\(function, privacy: .public) failed: \(error.localizedDescription, privacy: .public)")
             }
+        }
+    }
+
+    // MARK: - Screen saver
+
+    /// Keeps the Apmuly screen saver in step: the last theme, look and view, and the current song.
+    /// Runs even while the window is hidden or the screen is locked (the model keeps polling).
+    private func updateSaver() {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lookCheckedAt >= 2 else { return }
+        lookCheckedAt = now
+        if isReady { readLook() }
+        let current = model.render(at: now).current
+        saver.write(SaverState(theme: theme.rawValue, mode: mode.rawValue, appearance: look.appearance, variants: look.variants,
+                               emoji: showEmoji, trackID: current?.trackID, position: current?.lyricsPosition ?? 0,
+                               isRunning: current?.isRunning ?? false, writtenAt: 0), every: 0)
+    }
+
+    /// The page keeps the dark / light pick and each theme's style in its own storage; read them for the saver.
+    private func readLook() {
+        let themes = StageTheme.allCases.map { "'\($0.rawValue)'" }.joined(separator: ",")
+        let script = "JSON.stringify({a: localStorage.getItem('apmuly.appearance'), v: Object.fromEntries([\(themes)].map(t => [t, localStorage.getItem('apmuly.variant.' + t)]))})"
+        webView?.evaluateJavaScript(script) { [weak self] result, _ in
+            guard let text = result as? String, let data = text.data(using: .utf8),
+                  let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+            let appearance = object["a"] as? String
+            let variants = (object["v"] as? [String: Any])?.compactMapValues { $0 as? String } ?? [:]
+            MainActor.assumeIsolated { self?.look = (appearance, variants) }
         }
     }
 
@@ -211,6 +244,11 @@ final class RendererBridge: NSObject, ObservableObject {
             call("setTheme", argument: theme.rawValue)
             call("setMode", argument: mode.rawValue)
             Self.logger.info("Renderer ready")
+        case "mode":
+            // The page's song-name button changed the view; remember it.
+            if let name = message["message"] as? String, let picked = StageMode(rawValue: name), picked != mode {
+                select(picked)
+            }
         case "error":
             let text = (message["message"] as? String) ?? "unknown"
             Self.logger.error("Renderer error: \(text, privacy: .public)")

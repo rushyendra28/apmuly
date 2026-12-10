@@ -25,8 +25,11 @@ struct ApmulyApp: App {
                     Button(mode.title) { renderer.select(mode) }
                 }
                 Divider()
-                Button("Toggle Lyrics / Visualizer") { renderer.select(renderer.mode.toggled) }
+                Button("Next View (Visualizer / Lyrics / No Lyrics)") { renderer.select(renderer.mode.toggled) }
                     .keyboardShortcut("l", modifiers: .command)
+            }
+            CommandMenu("Screen Saver") {
+                Button("Install Apmuly Screen Saver…") { ScreenSaverInstaller.install() }
             }
             CommandMenu("Source") {
                 ForEach(SourcePreference.allCases, id: \.self) { preference in

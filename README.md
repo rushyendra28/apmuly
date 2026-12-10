@@ -6,16 +6,16 @@
 
 <p align="center">
   <b>See the song you're playing in Apple Music or Spotify — on Mac and Windows.</b><br>
-  Every word lands the moment it's sung, in three themes coloured by the album art, with emoji for the mood and
+  Every word lands the moment it's sung, in six themes built from the album art, with emoji for the mood and
   the things it mentions — and songs without lyrics become an audio visualizer.
 </p>
 
 <p align="center">
-  <a href="https://github.com/rushyendra28/apmuly/releases/latest/download/Apmuly-1.3.0.dmg"><b>⬇ Download for Mac</b></a>
+  <a href="https://github.com/rushyendra28/apmuly/releases/latest/download/Apmuly-1.4.0.dmg"><b>⬇ Download for Mac</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/rushyendra28/apmuly/releases/latest/download/Apmuly-Windows-1.3.0-x64.zip"><b>⬇ Download for Windows</b></a>
+  <a href="https://github.com/rushyendra28/apmuly/releases/latest/download/Apmuly-Windows-1.4.0-x64.zip"><b>⬇ Download for Windows</b></a>
   <br>
-  <sub>Version 1.3.0 · <a href="https://github.com/rushyendra28/apmuly/releases/latest/download/Apmuly-Windows-1.3.0-arm64.zip">Windows on ARM</a>
+  <sub>Version 1.4.0 · <a href="https://github.com/rushyendra28/apmuly/releases/latest/download/Apmuly-Windows-1.4.0-arm64.zip">Windows on ARM</a>
   · <a href="https://github.com/rushyendra28/apmuly/releases/latest">all downloads and release notes</a></sub>
 </p>
 
@@ -52,7 +52,7 @@
     that to repeated choruses, and remembers it for the next play.
   - **A good first guess** — before either kicks in, words are spaced the way they're usually sung: filler words
     quick, the last word of a line held, a breath at commas.
-- **Three themes** (press **1** / **2** / **3**, or **T** to cycle):
+- **Six themes** (press **1**–**6**, or **T** to cycle):
   - **Kinetic Depth** — satin 3D words fly out of warp-speed streaks and land as they're sung, laid out like a
     poster; the sung word glows in the song's colour; finished lines rocket past the camera. Everything moves to the beat.
   - **Grunge** — distressed poster typography: black grotesk words spray onto creased paper out of a grainy blur as
@@ -61,6 +61,18 @@
   - **Paper Brush** — hand-made kinetic type: bold words pop onto notebook paper, painted colour or a starry night as
     they're sung, while brush doodles draw themselves around them (circles, underlines, arrows, sparkles); emoji
     are die-cut stickers.
+  - **Press** — risograph and dithering. The cover is printed in two spot inks picked from its own colours (plus a
+    black or white plate), as halftone dots, ordered-dither pixels or both, with the plates drifting out of register on
+    the beat. The lyrics never cover the print: they're set as a riso poster beside it, words alternating the two inks as they're sung.
+  - **Signal** — CRT and infrared. The cover on a curved screen in infrared false colour (or true colour), with
+    computer-vision detector boxes found in the real picture and the sung line typed out on a terminal transcript strip beneath the screen.
+  - **Relief** — wireframe and topographic lines. The cover's brightness becomes terrain: contour lines, a wire mesh or
+    both over a swaying 3D plate, with the contours continuing across the window. The sung line sits on a survey cross-section strip, each word a labelled spot height on the cover's ridge profile.
+    When the next song starts, Relief's plate breaks into voxel blocks that rise in a wave from the centre and swap to the new cover.
+  - The cover is always the exact picture (up to 1024 px, never cropped or recoloured), and Press, Signal and Relief
+    each have several styles and their own No-lyrics caption beneath the cover: press **V** or click the style name (top right) to switch.
+- **Song-change transition** — when the next song starts, the scene appears as a mosaic of blocks in the new song's colour that resolves into the picture in a wave from the centre (Relief uses its own voxel version). Relief's lyrics and No-lyrics caption take their colours from the cover.
+- **Screen saver (and lock screen)** — Apmuly includes a screen saver that shows the theme, look and style you last left the app on, with the song that was playing (cover, colours, lyrics, carrying on from where it was). It has no controls: change the theme in the app. Install it from the **Screen Saver** menu → *Install Apmuly Screen Saver…*, pick it in System Settings → Screen Saver, and set *Require password* so it also covers a locked Mac. macOS doesn't let apps draw on the login screen itself, so a screen saver is the supported way. The app hands the saver its state through `/Users/Shared/Apmuly/Saver` (song, cover and lyrics on screen); keep the app running.
 - **A printed frame** — every theme shows the song and artist, a running timer and print marks around the edges.
 - **Album-art colours** — every theme takes its colours from the song's artwork and cross-fades between songs.
 - **Emoji that fit the song** — a mood emoji for each expressive line and emoji for the things it mentions
@@ -68,6 +80,10 @@
 - **Any window size** — words, emoji and the visualizer re-fit to wide, tall, small or full-screen windows.
 - **Visualizer** — songs without lyrics (and instrumental breaks) become a spectrum ring driven by the music, with
   the song title; Grunge and Paper Brush show it their own way.
+- **Dark and light looks for every theme** — click the ☾ / ☀ button (top right) or press **D**. Kinetic Depth, Signal and
+  Relief start dark, Grunge, Paper Brush and Press start light; flip any of them and the choice is remembered.
+- **Song-name button** — the top of the window shows only the song's name; click it (or press **L**) to switch between
+  the lyric visualizer, the scrolling lyrics and **No lyrics** (the album cover, large, with the song and artist).
 - **Lyrics mode** — press **L** for the whole song as a scrolling sheet, filling word by word on the singer's timing.
 - **Auto-sync** — Apmuly listens to the singer (on-device speech recognition) to correct lyric files that are
   early or late, and compensates for Bluetooth headphone delay.
@@ -100,7 +116,7 @@ On the Mac everything works on macOS 12. A few extras need newer versions:
 
 | Feature | macOS |
 |---|---|
-| Synced lyrics, all three themes, album-art colours, Lyrics mode, emoji | 12+ |
+| Synced lyrics, all six themes, album-art colours, Lyrics mode, emoji | 12+ |
 | Visuals that move to the music's beat, spectrum visualizer, live vocal-onset pacing | 14.2+ (needs audio capture; earlier versions pulse with the words instead) |
 | Auto-sync and learned singer timing | 14.2+ (needs audio capture and on-device speech recognition) |
 | Emoji from Apple's on-device language model | 26+ with Apple Intelligence |
@@ -142,7 +158,7 @@ Recording, Speech Recognition).
 
 ## Install on Windows
 
-The Windows app has the same three themes, Lyrics mode and live singer pacing. It follows **Apple Music for Windows**
+The Windows app has the same six themes, Lyrics mode and live singer pacing. It follows **Apple Music for Windows**
 (or any player that shows up in Windows' media controls) and hears the music through audio loopback.
 
 1. Download **`Apmuly-Windows-x.y.z-x64.zip`** (or **`-arm64.zip`**, see [Download](#download)) from the
@@ -164,8 +180,10 @@ building from source and what differs from the Mac version.
 
 | Key | Action |
 |---|---|
-| **L** or **⌘L** | Switch between **Visualizer** (3D) and **Lyrics** (scrolling sheet) |
-| **1** / **2** / **3** (or **⌘1**–**⌘3**) | **Kinetic Depth** / **Grunge** / **Paper Brush** theme (remembered) |
+| **L** or **⌘L**, or click the song name | Cycle **Visualizer** (3D) → **Lyrics** (scrolling sheet) → **No lyrics** (cover art) |
+| **1** – **6** (or **⌘1**–**⌘6**) | **Kinetic Depth** / **Grunge** / **Paper Brush** / **Press** / **Signal** / **Relief** theme (remembered) |
+| **V** | Next style of Press / Signal / Relief |
+| **D** | Dark or light look |
 | **T** or **⌘T** | Next theme |
 | **P** | Turn live singer pacing off / on (to compare; remembered) |
 | **E** | Emoji on / off (remembered) |
@@ -274,7 +292,7 @@ The Windows app hosts the same stage in WebView2 and feeds it from Windows' medi
 |---|---|
 | [`Packages/ApmulyCore`](Packages/ApmulyCore) | Pure Swift, fully tested: LRC parsing, LRCLIB client and cache, playback tracking, lyric↔singer matching and calibration, emoji/emotion planning, album-art palettes |
 | [`App/Sources`](App/Sources) | The app: Music bridge, Core Audio tap, speech/emoji analysis, SwiftUI views, renderer bridge |
-| [`App/Resources/Renderer`](App/Resources/Renderer) | The stage, shared by both apps: three themes (three.js), live singer pacing, the Lyrics-mode sheet |
+| [`App/Resources/Renderer`](App/Resources/Renderer) | The stage, shared by both apps: six themes (three.js), live singer pacing, the Lyrics-mode sheet |
 | [`windows/`](windows) | The Windows app (C# / .NET 10, WPF + WebView2) and its tested core library |
 | [`project.yml`](project.yml), [`Config/`](Config) | XcodeGen project spec and build settings |
 | [`scripts/`](scripts) | Release, icon, signing-identity and preview tools |

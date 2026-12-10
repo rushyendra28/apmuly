@@ -61,6 +61,8 @@ public sealed partial class StageSession
                 return [];
             case PageMessageType.Key:
                 return HandleKey(message.Message);
+            case PageMessageType.Mode:
+                return Apply(Settings with { Mode = StageOptionNames.ParseMode(message.Message) ?? Settings.Mode });
             default:
                 LogIgnored();
                 return [];

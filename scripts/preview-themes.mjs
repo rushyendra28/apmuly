@@ -28,6 +28,36 @@ const SCENES = {
   'paper-nolyrics': 'demo&nolyrics&theme=paper',
   sheet: 'demo&t=0.5&mode=lyrics',
   'sheet-grunge': 'demo&t=0.5&mode=lyrics&theme=grunge',
+  press: 'demo&t=0.5&theme=press',
+  'press-dither': 'demo&t=0.5&theme=press&variant=dither',
+  'press-dark': 'demo&t=0.5&theme=press&appearance=dark',
+  signal: 'demo&t=0.5&theme=signal',
+  'signal-light': 'demo&t=0.5&theme=signal&appearance=light',
+  relief: 'demo&t=0.5&theme=relief',
+  'relief-wire': 'demo&t=0.5&theme=relief&variant=wire',
+  'signal-crt': 'demo&t=0.5&theme=signal&variant=crt',
+  'relief-light': 'demo&t=0.5&theme=relief&appearance=light',
+  'relief-morph': 'demo&t=0.5&theme=relief&swap=7',
+  'kinetic-song': 'demo&t=0.5&song=7',
+  'press-song': 'demo&t=0.5&theme=press&song=7',
+  'signal-song': 'demo&t=0.5&theme=signal&song=7',
+  'relief-colors': 'demo&t=0.5&theme=relief&swap=0',
+  'saver-relief': 'demo&t=0.5&theme=relief&saver=1',
+  'press-none': 'demo&t=0.5&theme=press&mode=none',
+  'press-none-dark': 'demo&t=0.5&theme=press&mode=none&appearance=dark',
+  'signal-none': 'demo&t=0.5&theme=signal&mode=none',
+  'signal-none-light': 'demo&t=0.5&theme=signal&mode=none&appearance=light',
+  'relief-none': 'demo&t=0.5&theme=relief&mode=none',
+  'relief-none-light': 'demo&t=0.5&theme=relief&mode=none&appearance=light',
+
+  cover: 'demo&t=0.5&mode=none',
+  'kinetic-light': 'demo&t=0.5&appearance=light',
+  'grunge-dark': 'demo&t=0.5&theme=grunge&appearance=dark',
+  'paper-dark': 'demo&t=0.5&theme=paper&appearance=dark',
+
+  'cover-light': 'demo&t=0.5&mode=none&appearance=light',
+  'sheet-light': 'demo&t=0.5&mode=lyrics&appearance=light',
+  'cover-grunge': 'demo&t=0.5&mode=none&theme=grunge',
 };
 const [outDir = 'theme-previews', seconds = '4', list = Object.keys(SCENES).join(','), sizeList = '1280x720'] = process.argv.slice(2);
 const sizes = sizeList.split(',').map((s) => s.split('x').map(Number));
@@ -114,10 +144,10 @@ for (const theme of list.split(',')) {
   writeFileSync(join(outDir, `${theme}${suffix}.png`), Buffer.from(shot.result.data, 'base64'));
   const dataset = JSON.parse(status.result.result.value);
   if (dataset.error || !dataset.ready) failures++;
-  const pacer = dataset.pacer ? ` (singer pacing ${dataset.pacer})` : '';
+  const pacer = (dataset.pacer ? ` (singer pacing ${dataset.pacer})` : "") + (dataset.debug ? ` [${dataset.debug}]` : "") + (dataset.trace ? ` {${dataset.trace}}` : "");
   console.log(`${theme}${suffix}: ${dataset.error ? `ERROR ${dataset.error}` : dataset.ready ? `ok${pacer}` : 'not ready'}`);
   [...new Set(pageErrors)].filter((e) => !String(e).includes('favicon')).slice(0, 5)
-    .forEach((e) => console.log(`  page: ${String(e).split('\n').slice(0, 3).join(' | ')}`));
+    .forEach((e) => console.log(`  page: ${String(e).split("\n").slice(0, Number(process.env.LOG_LINES ?? 3)).join(' | ')}`));
 }
 }
 ws.close();

@@ -7,6 +7,8 @@ public enum PageMessageType
     Ready,
     Error,
     Key,
+    /// <summary>The page's song-name button changed the view.</summary>
+    Mode,
 }
 
 /// <summary>A validated message from the page (<c>{"type": ..., "message": ...}</c>).</summary>
@@ -37,6 +39,7 @@ public sealed record PageMessage(PageMessageType Type, string? Message)
             {
                 "ready" => new PageMessage(PageMessageType.Ready, null),
                 "error" => new PageMessage(PageMessageType.Error, Truncate(message ?? "unknown", MaxErrorLength)),
+                "mode" when StageOptionNames.ParseMode(message) is not null => new PageMessage(PageMessageType.Mode, message),
                 "key" when message is { Length: > 0 and <= MaxKeyLength } => new PageMessage(PageMessageType.Key, message),
                 _ => null,
             };

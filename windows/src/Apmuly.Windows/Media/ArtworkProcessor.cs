@@ -14,9 +14,9 @@ internal sealed record ProcessedArtwork(string DataUrl, ThemePalette Palette);
 internal static class ArtworkProcessor
 {
     /// <summary>Longest side of the JPEG sent to the page.</summary>
-    public const int MaxPixel = 512;
+    public const int MaxPixel = 1024;
     private const int SampleSide = 32;
-    private const int JpegQuality = 80;
+    private const int JpegQuality = 92;
     /// <summary>Thumbnails larger than this are not artwork.</summary>
     private const long MaxBytes = 16 * 1024 * 1024;
     private const int MaxDimension = 10_000;

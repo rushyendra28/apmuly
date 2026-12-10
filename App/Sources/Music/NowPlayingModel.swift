@@ -49,7 +49,7 @@ final class NowPlayingModel: ObservableObject {
     /// Bumped whenever a track's lyric timing changes (learned singer pace), so the renderer resends.
     private(set) var lyricsVersions: [String: Int] = [:]
     private let analyzer = LyricAnalyzer()
-    private static let artworkMaxPixel = 256
+    private static let artworkMaxPixel = 1024
 
     // Sync: auto-alignment to the singer, learned word timing, output-device latency.
     /// Music's audio (shared with the renderer for beat detection).

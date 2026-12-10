@@ -2,6 +2,8 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { EffectComposer } from '../../vendor/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from '../../vendor/addons/postprocessing/RenderPass.js';
 import { OutputPass } from '../../vendor/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from '../../vendor/addons/postprocessing/ShaderPass.js';
+import { SongTransition } from './songTransition.js';
 
 export const CAMERA_Z = 16;
 
@@ -22,6 +24,25 @@ export class Stage {
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.composer.addPass(new OutputPass());
+    // Last, in display colours: turns a dark scene light (or the reverse) by inverting lightness and keeping hue.
+    this.flipPass = new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, uFlip: { value: 0 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform float uFlip;
+        varying vec2 vUv;
+        void main() {
+          vec3 c = texture2D(tDiffuse, vUv).rgb;
+          float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+          float inverted = 0.07 + 0.87 * (1.0 - l);
+          vec3 f = clamp(c - l + inverted, 0.0, 1.0);
+          gl_FragColor = vec4(mix(c, f, uFlip), 1.0);
+        }`,
+    });
+    this.composer.addPass(this.flipPass);
+    this.transition = new SongTransition();
+    this.composer.addPass(this.transition.pass);
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -59,7 +80,20 @@ export class Stage {
     this.renderer.toneMappingExposure = 1;
   }
 
-  render() {
+  /** 0 = as the theme draws itself, 1 = lightness inverted. The pass is skipped entirely at 0. */
+  setFlip(amount) {
+    this.flipPass.uniforms.uFlip.value = amount;
+    this.flipPass.enabled = amount > 0.001;
+  }
+
+  /** Starts the song-change mosaic, tinted with the new song's colour. */
+  startTransition(tint, light) {
+    this.transition.start(tint, light);
+  }
+
+  render(dt = 0) {
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    this.transition.update(dt, { width: size.x, height: size.y });
     this.composer.render();
   }
 }

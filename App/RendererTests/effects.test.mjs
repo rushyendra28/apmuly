@@ -12,17 +12,17 @@ test('the F key cycles all → glass only → off → all', () => {
 });
 
 test('presets say which effects are on', () => {
-  assert.deepEqual(flagsOf('all'), { gradient: true, glass: true, chrome: true });
-  assert.deepEqual(flagsOf('glass'), { gradient: false, glass: true, chrome: false });
-  assert.deepEqual(flagsOf('off'), { gradient: false, glass: false, chrome: false });
+  assert.deepEqual(flagsOf('all'), { gradient: true, glass: true });
+  assert.deepEqual(flagsOf('glass'), { gradient: false, glass: true });
+  assert.deepEqual(flagsOf('off'), { gradient: false, glass: false });
   assert.deepEqual(flagsOf('whatever'), flagsOf('all'));
   assert.ok(isPreset('glass') && !isPreset('x'));
 });
 
 test('flags are copies, so callers cannot change the presets', () => {
   const flags = flagsOf('all');
-  flags.chrome = false;
-  assert.equal(flagsOf('all').chrome, true);
+  flags.glass = false;
+  assert.equal(flagsOf('all').glass, true);
 });
 
 test('avoid rectangles are zero-sized when a theme has nothing to protect', () => {

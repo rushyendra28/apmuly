@@ -28,6 +28,8 @@ export class CoverTheme {
   static layoutKind = 'press';
   /** The finishing effects stay off the picture (it must stay exact); a theme that draws the cover as art may allow them. */
   static avoidsPanel = true;
+  /** Whether the shared flowing shader gradient may be laid over this theme. */
+  static allowsGradient = true;
 
   constructor(engine) {
     this.engine = engine;

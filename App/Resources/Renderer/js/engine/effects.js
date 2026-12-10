@@ -59,18 +59,17 @@ const readPreset = () => {
 
 /**
  * The finishing effects every theme shares, so they look the same across themes: a flowing shader gradient
- * and chrome liquid blobs (one screen-space pass) plus liquid-glass controls (CSS). Each fades in and out;
+ * (one screen-space pass) and liquid-glass controls (CSS). Each fades in and out;
  * themes mark the areas the effects must keep out of (the exact cover, the lyric strip).
  */
 export class Effects {
   constructor(initial = 'all') {
     this.preset = readPreset() ?? (isPreset(initial) ? initial : 'all');
-    this.amounts = { gradient: 0, chrome: 0 };
+    this.gradient = 0;
     this.colors = ['#c2335e', '#f6dfe6', '#5a3440'].map((c) => new THREE.Color(c));
     this.pass = new ShaderPass({
       uniforms: {
-        tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uPulse: { value: 0 }, uLevel: { value: 0 },
-        uLight: { value: 0 }, uGrad: { value: 0 }, uChrome: { value: 0 },
+        tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 }, uLight: { value: 0 }, uGrad: { value: 0 },
         uC0: { value: this.colors[0] }, uC1: { value: this.colors[1] }, uC2: { value: this.colors[2] },
         uAvoidA: { value: new THREE.Vector4() }, uAvoidB: { value: new THREE.Vector4() }, uGradAvoidsB: { value: 1 },
       },
@@ -98,24 +97,19 @@ export class Effects {
     document.body.classList.toggle('glass', flagsOf(this.preset).glass);
   }
 
-  /** @param {{gradientIgnoresText?: boolean, dt: number, now: number, pulse: number, level: number, light: boolean, palette: object, size: {width: number, height: number}, panel?: object|null, text?: object|null}} s */
+  /** @param {{allowsGradient?: boolean, gradientIgnoresText?: boolean, dt: number, now: number, light: boolean, palette: object, size: {width: number, height: number}, panel?: object|null, text?: object|null}} s */
   update(s) {
     const flags = flagsOf(this.preset);
-    this.amounts.gradient = damp(this.amounts.gradient, flags.gradient ? 1 : 0, RATE, s.dt);
-    this.amounts.chrome = damp(this.amounts.chrome, flags.chrome ? 1 : 0, RATE, s.dt);
-    const active = this.amounts.gradient > 0.002 || this.amounts.chrome > 0.002;
-    this.pass.enabled = active;
-    if (!active) return;
+    this.gradient = damp(this.gradient, flags.gradient && s.allowsGradient !== false ? 1 : 0, RATE, s.dt);
+    this.pass.enabled = this.gradient > 0.002;
+    if (!this.pass.enabled) return;
     ['highlight', 'lyric', 'secondary'].forEach((role, i) => this.colors[i].set(s.palette?.[role] ?? ['#c2335e', '#f6dfe6', '#5a3440'][i]));
     const u = this.pass.uniforms;
     const [a, b] = avoidRects(s.panel, s.text);
     u.uRes.value.set(s.size.width, s.size.height);
     u.uTime.value = s.now;
-    u.uPulse.value = s.pulse;
-    u.uLevel.value = s.level;
     u.uLight.value = s.light ? 1 : 0;
-    u.uGrad.value = this.amounts.gradient;
-    u.uChrome.value = this.amounts.chrome;
+    u.uGrad.value = this.gradient;
     u.uGradAvoidsB.value = s.gradientIgnoresText ? 0 : 1;
     u.uAvoidA.value.set(...a);
     u.uAvoidB.value.set(...b);

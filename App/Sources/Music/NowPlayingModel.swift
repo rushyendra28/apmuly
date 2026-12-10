@@ -40,6 +40,7 @@ final class NowPlayingModel: ObservableObject {
     @Published private(set) var offsets: [String: TimeInterval] = [:]
     /// Small JPEG data URLs of each track's artwork.
     private(set) var artworkURLs: [String: String] = [:]
+    private var artworkLoading: Set<String> = []
     /// Each track's colours from its artwork (themes use a neutral palette until/unless one arrives).
     @Published private(set) var palettes: [String: ThemePalette] = [:]
     /// Bumped whenever a track's lyric timing changes (learned singer pace), so the renderer resends.
@@ -294,7 +295,10 @@ final class NowPlayingModel: ObservableObject {
 
     /// Known duration, or fetches track metadata (and kicks off lyrics + artwork loads) for a new track.
     private func duration(for trackID: String) async -> TimeInterval? {
-        if let known = tracks[trackID] { return known.duration }
+        if let known = tracks[trackID] {
+            loadArtwork(for: trackID) // no-op once loaded or while loading; retries a song whose cover never arrived
+            return known.duration
+        }
         switch await bridge.currentTrack() {
         case .failure(let error):
             handleFailure(error)
@@ -347,22 +351,43 @@ final class NowPlayingModel: ObservableObject {
         }
     }
 
+    /// Seconds to wait before each further artwork attempt: Music often exposes streamed artwork a moment after the
+    /// track starts, and Spotify's image URL can lag the track change.
+    private static let artworkRetryDelays: [UInt64] = [1, 2, 4, 8, 15]
+
     private func loadArtwork(for trackID: String) {
+        guard artworkURLs[trackID] == nil, !artworkLoading.contains(trackID) else { return }
+        artworkLoading.insert(trackID)
         Task {
-            guard case .success(let artwork) = await bridge.currentArtwork(), artwork.trackID == trackID,
-                  let data = artwork.data
-            else { return }
-            let maxPixel = Self.artworkMaxPixel
-            let (url, palette) = await Task.detached(priority: .utility) {
-                (ImageProcessor.dataURL(from: data, maxPixel: maxPixel), ImageProcessor.palette(from: data))
-            }.value
-            guard let url else {
-                Self.logger.error("Could not decode artwork for \(trackID, privacy: .public)")
-                return
+            defer { artworkLoading.remove(trackID) }
+            for attempt in 0...Self.artworkRetryDelays.count {
+                if attempt > 0 {
+                    try? await Task.sleep(nanoseconds: Self.artworkRetryDelays[attempt - 1] * 1_000_000_000)
+                    // Stop once the song is no longer the one being shown.
+                    guard tracker.current?.trackID == trackID else { return }
+                }
+                if await fetchArtwork(for: trackID) { return }
             }
-            artworkURLs[trackID] = url
-            palettes[trackID] = palette
+            Self.logger.info("No artwork found for \(trackID, privacy: .public)")
         }
+    }
+
+    /// One attempt; true when the artwork was stored.
+    private func fetchArtwork(for trackID: String) async -> Bool {
+        guard case .success(let artwork) = await bridge.currentArtwork(), artwork.trackID == trackID,
+              let data = artwork.data
+        else { return false }
+        let maxPixel = Self.artworkMaxPixel
+        let (url, palette) = await Task.detached(priority: .utility) {
+            (ImageProcessor.dataURL(from: data, maxPixel: maxPixel), ImageProcessor.palette(from: data))
+        }.value
+        guard let url else {
+            Self.logger.error("Could not decode artwork for \(trackID, privacy: .public)")
+            return false
+        }
+        artworkURLs[trackID] = url
+        palettes[trackID] = palette
+        return true
     }
 
     func retryLyrics() {

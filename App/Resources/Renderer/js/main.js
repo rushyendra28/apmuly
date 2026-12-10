@@ -388,8 +388,9 @@ async function boot() {
     if (songID) lastSongID = songID;
     const size = stage.renderer.getDrawingBufferSize(new THREE.Vector2());
     stage.effects.update({
-      dt, now: t, pulse, level, light: appearance === 'light', palette, size: { width: size.x, height: size.y },
+      dt, now: t, light: appearance === 'light', palette, size: { width: size.x, height: size.y },
       panel: theme?.avoid?.panel ?? null, text: theme?.avoid?.text ?? null, gradientIgnoresText: theme?.constructor.gradientIgnoresText === true,
+      allowsGradient: theme?.constructor.allowsGradient !== false,
     });
     stage.render(dt);
   }

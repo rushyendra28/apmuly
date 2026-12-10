@@ -29,7 +29,7 @@ struct ApmulyApp: App {
                     .keyboardShortcut("l", modifiers: .command)
             }
             CommandMenu("Effects") {
-                Button("All Effects (Gradient, Glass, Chrome)") { renderer.setEffects("all") }
+                Button("All Effects (Gradient, Glass)") { renderer.setEffects("all") }
                 Button("Glass Only") { renderer.setEffects("glass") }
                 Button("No Effects") { renderer.setEffects("off") }
             }

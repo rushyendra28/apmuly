@@ -7,7 +7,7 @@
 <p align="center">
   <b>See the song you're playing in Apple Music or Spotify — on Mac and Windows.</b><br>
   Every word lands the moment it's sung, in seven themes built from the album art, with liquid-glass controls, a
-  flowing gradient and chrome liquid shapes — and songs without lyrics become an audio visualizer.
+  flowing gradient — and songs without lyrics become an audio visualizer.
 </p>
 
 <p align="center">
@@ -73,8 +73,7 @@
     them and the word being sung in an accent colour taken from the cover.
   - The cover is always the exact picture (up to 1024 px, never cropped or recoloured), and Press, Signal and Relief
     each have several styles and their own No-lyrics caption beneath the cover: press **V** or click the style name (top right) to switch.
-- **Effects on every theme** — a flowing shader gradient in the cover's colours, a few chrome liquid shapes that
-  drift behind the words, and liquid-glass controls (frosted panes with a bright edge and a soft sheen; on Windows they
+- **Effects on every theme** — a flowing shader gradient in the cover's colours (not on the CRT-style Signal theme), and liquid-glass controls (frosted panes with a bright edge and a soft sheen; on Windows they
   also refract what's behind them). They keep off the exact cover and the lyric strips. Press **F** (or the Effects menu
   on the Mac) to switch between all, glass only and off.
 - **Song-change transition** — when the next song starts, the scene appears as a mosaic of blocks in the new song's colour that resolves into the picture in a wave from the centre (Relief uses its own voxel version). Relief's lyrics and No-lyrics caption take their colours from the cover.
@@ -185,7 +184,7 @@ building from source and what differs from the Mac version.
 | **L** or **⌘L**, or click the song name | Cycle **Visualizer** (3D) → **Lyrics** (scrolling sheet) → **No lyrics** (cover art) |
 | **1** – **7** (or **⌘1**–**⌘7**) | **Kinetic Depth** / **Grunge** / **Paper Brush** / **Press** / **Signal** / **Relief** / **Glyph** theme (remembered) |
 | **V** | Next style of Press / Signal / Relief / Glyph |
-| **F** | Effects: all (gradient, glass, chrome) → glass only → off (remembered) |
+| **F** | Effects: gradient + glass → glass only → off (remembered) |
 | **D** | Dark or light look |
 | **T** or **⌘T** | Next theme |
 | **P** | Turn live singer pacing off / on (to compare; remembered) |

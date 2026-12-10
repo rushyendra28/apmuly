@@ -18,6 +18,8 @@ export class SignalTheme extends CoverTheme {
   static labels = { both: 'CRT + Infrared', crt: 'CRT', ir: 'Infrared' };
 
   static layoutKind = 'signal';
+  /** The CRT/infrared look is its own colour treatment; no shader gradient over it. */
+  static allowsGradient = false;
 
   createLyrics() {
     return new TranscriptText();

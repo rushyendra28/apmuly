@@ -1,13 +1,12 @@
-// Visual effects shared by every theme: a flowing shader gradient, chrome liquid blobs and liquid-glass
-// controls. The viewer picks a preset (F key, or the host's Effects menu); it is remembered.
+// Visual effects shared by every theme: a flowing shader gradient and liquid-glass controls. The viewer picks a preset (F key, or the host's Effects menu); it is remembered.
 
 export const EFFECT_PRESETS = ['all', 'glass', 'off'];
-export const EFFECT_LABELS = { all: 'Effects: all', glass: 'Effects: glass only', off: 'Effects: off' };
+export const EFFECT_LABELS = { all: 'Effects: gradient + glass', glass: 'Effects: glass only', off: 'Effects: off' };
 
 const FLAGS = {
-  all: { gradient: true, glass: true, chrome: true },
-  glass: { gradient: false, glass: true, chrome: false },
-  off: { gradient: false, glass: false, chrome: false },
+  all: { gradient: true, glass: true },
+  glass: { gradient: false, glass: true },
+  off: { gradient: false, glass: false },
 };
 
 export const isPreset = (name) => EFFECT_PRESETS.includes(name);

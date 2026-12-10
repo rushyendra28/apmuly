@@ -366,17 +366,19 @@ final class NowPlayingModel: ObservableObject {
                     // Stop once the song is no longer the one being shown.
                     guard tracker.current?.trackID == trackID else { return }
                 }
-                if await fetchArtwork(for: trackID) { return }
+                if await fetchArtwork(for: trackID, attempt: attempt) { return }
             }
             Self.logger.info("No artwork found for \(trackID, privacy: .public)")
         }
     }
 
     /// One attempt; true when the artwork was stored.
-    private func fetchArtwork(for trackID: String) async -> Bool {
-        guard case .success(let artwork) = await bridge.currentArtwork(), artwork.trackID == trackID,
-              let data = artwork.data
-        else { return false }
+    private func fetchArtwork(for trackID: String, attempt: Int) async -> Bool {
+        var found: Data?
+        if case .success(let artwork) = await bridge.currentArtwork(), artwork.trackID == trackID { found = artwork.data }
+        // The player had nothing (streamed or not yet loaded): look the cover up online so the stage never shows a blank.
+        if found == nil, attempt >= 1, let track = tracks[trackID] { found = await ArtworkLookup.cover(for: track) }
+        guard let data = found else { return false }
         let maxPixel = Self.artworkMaxPixel
         let (url, palette) = await Task.detached(priority: .utility) {
             (ImageProcessor.dataURL(from: data, maxPixel: maxPixel), ImageProcessor.palette(from: data))

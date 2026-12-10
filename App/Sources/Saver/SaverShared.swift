@@ -27,6 +27,40 @@ enum SaverFiles {
     }
 }
 
+extension SaverFiles {
+    /// A real folder (not a symlink) owned by this user that nobody else can write to.
+    static func isTrustedDirectory(_ path: String) -> Bool {
+        var info = stat()
+        return lstat(path, &info) == 0
+            && (info.st_mode & S_IFMT) == S_IFDIR
+            && info.st_uid == getuid()
+            && info.st_mode & (S_IWGRP | S_IWOTH) == 0
+    }
+
+    /// The shared folder's own path components below /Users/Shared (each must be trusted).
+    static var sharedChain: [String] { [URL(fileURLWithPath: sharedFolder).deletingLastPathComponent().path, sharedFolder] }
+
+    /// Reads a hand-over file only if it is really ours: opened without following links, a regular file
+    /// owned by this user, not writable by anyone else, with one link, and of sane size. The checks run on
+    /// the open descriptor, so the file can't be swapped between the check and the read.
+    static func readTrusted(_ url: URL, maxBytes: Int = 8_000_000) -> Data? {
+        let shared = url.path.hasPrefix(sharedFolder + "/")
+        if shared, !sharedChain.allSatisfy(isTrustedDirectory) { return nil }
+        let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW)
+        guard descriptor >= 0 else { return nil }
+        var info = stat()
+        guard fstat(descriptor, &info) == 0,
+              (info.st_mode & S_IFMT) == S_IFREG,
+              info.st_uid == getuid(),
+              info.st_mode & (S_IWGRP | S_IWOTH) == 0,
+              info.st_nlink == 1,
+              info.st_size > 0, info.st_size <= maxBytes
+        else { close(descriptor); return nil }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        return try? handle.readToEnd()
+    }
+}
+
 struct SaverState: Codable, Equatable {
     var theme: String
     var mode: String

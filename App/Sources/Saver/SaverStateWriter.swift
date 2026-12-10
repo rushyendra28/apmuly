@@ -35,6 +35,11 @@ final class SaverStateWriter {
         for directory in SaverFiles.writeDirectories() {
             do {
                 try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
+                // /Users/Shared is open to every user: never write into a folder someone else made or can change.
+                if directory.path.hasPrefix(SaverFiles.sharedFolder), !SaverFiles.sharedChain.allSatisfy(SaverFiles.isTrustedDirectory) {
+                    Self.logger.error("Not writing saver state: \(directory.path, privacy: .public) isn't a private folder owned by this user")
+                    continue
+                }
                 if let track, track != writtenTrack {
                     try JSONEncoder().encode(track).write(to: directory.appendingPathComponent(SaverFiles.trackName), options: .atomic)
                 }
